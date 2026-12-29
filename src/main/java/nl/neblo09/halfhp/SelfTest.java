@@ -25,6 +25,7 @@ final class SelfTest {
         ServerPlayer player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player,
                 CommonListenerCookie.createInitial(profile, false));
+        player.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
         return player;
     }
 
