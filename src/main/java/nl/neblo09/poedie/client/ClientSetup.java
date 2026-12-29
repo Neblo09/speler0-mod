@@ -1,11 +1,11 @@
-package nl.neblo09.speler0.client;
+package nl.neblo09.poedie.client;
 
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import nl.neblo09.speler0.Speler0Mod;
+import nl.neblo09.poedie.PoedieMod;
 
 public final class ClientSetup {
     public static void init() {
         EntityRenderersEvent.RegisterRenderers.BUS.addListener(
-                e -> e.registerEntityRenderer(Speler0Mod.PLAYER_ZERO.get(), PlayerZeroRenderer::new));
+                e -> e.registerEntityRenderer(PoedieMod.DING.get(), DingRenderer::new));
     }
 }
