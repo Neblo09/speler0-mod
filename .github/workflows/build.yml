@@ -30,6 +30,7 @@ jobs:
           echo 'forceload add 0 0' >&3; sleep 3
           echo 'summon speler0:player0 0 -60 0' >&3; sleep 15
           echo 'data get entity @e[type=speler0:player0,limit=1]' >&3; sleep 3
+          echo 'setblock 6 -59 0 minecraft:glass' >&3; echo 'setblock 3 -60 4 minecraft:oak_door[half=lower] strict' >&3; echo 'setblock 3 -59 4 minecraft:oak_door[half=upper] strict' >&3; sleep 3
           echo 'player0test' >&3; sleep 20
           echo 'stop' >&3; sleep 15
       - name: Zet resultaat op de branch build-out
