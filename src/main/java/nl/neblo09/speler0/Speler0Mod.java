@@ -1,5 +1,6 @@
 package nl.neblo09.speler0;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -44,10 +45,18 @@ public final class Speler0Mod {
         TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Summoning.tick(e.server()));
         java.util.function.Consumer<ServerChatEvent> chat = e -> PlayerZero.heard(e.getPlayer(), e.getRawText());
         ServerChatEvent.BUS.addListener(chat);
-        RegisterCommandsEvent.BUS.addListener(e -> e.getDispatcher().register(
-                Commands.literal("player0").then(Commands.literal("weg").executes(c -> {
-                    Summoning.remove(c.getSource().getServer());
-                    return 1;
-                }))));
+        java.util.function.Consumer<RegisterCommandsEvent> commands = e -> e.getDispatcher().register(
+                Commands.literal("player0")
+                        .then(Commands.literal("weg").executes(c -> {
+                            Summoning.remove(c.getSource().getServer());
+                            return 1;
+                        }))
+                        .then(Commands.literal("tijd").then(Commands.argument("minuten", IntegerArgumentType.integer(0, 60)).executes(c -> {
+                            PlayerZero zero = Summoning.find(c.getSource().getServer());
+                            if (zero == null) return 0;
+                            zero.skipTo(IntegerArgumentType.getInteger(c, "minuten"));
+                            return 1;
+                        }))));
+        RegisterCommandsEvent.BUS.addListener(commands);
     }
 }

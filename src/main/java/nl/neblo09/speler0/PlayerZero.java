@@ -9,6 +9,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
@@ -38,6 +42,15 @@ public class PlayerZero extends PathfinderMob {
     private int lookAwayTicks;
     private double lookX, lookY, lookZ;
 
+    int wood, dirt;
+    BlockPos table, furnace;
+    private Tasks.Task task;
+    private int playTicks;
+    private int nextEvent;
+    private int chatterTimer = 20 * 50;
+    private String mystery;
+    private int mysteryTicks;
+
     public PlayerZero(EntityType<? extends PlayerZero> type, Level level) {
         super(type, level);
         setCustomName(Component.literal("Player 0"));
@@ -50,6 +63,7 @@ public class PlayerZero extends PathfinderMob {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.ATTACK_DAMAGE, 3.0)
                 .add(Attributes.FOLLOW_RANGE, 48.0);
     }
 
@@ -72,7 +86,7 @@ public class PlayerZero extends PathfinderMob {
     }
 
     /** Zet een chatbericht klaar; de wachttijd lijkt op typen. */
-    private void say(String text) {
+    void say(String text) {
         lines.add(new Line(20 + text.length() * 2 + random.nextInt(15), text));
     }
 
@@ -119,7 +133,19 @@ public class PlayerZero extends PathfinderMob {
                 }
             }
             case PLAYING -> {
-                if (has(text, "kom", "kom hier")) {
+                if (mystery != null && has(text, "wat", "huh", "hoezo", "waarom", "bedoel", "wie", "vertel")) {
+                    say(mystery);
+                    mystery = null;
+                    stopTask();
+                    wanderAway();
+                } else if (has(text, "bedankt", "dankje", "dank", "thanks", "thx")) {
+                    say(pick("graag gedaan :)", "voor jou altijd", "<3"));
+                } else if (has(text, "ga weg", "rot op", "stop")) {
+                    say(Story.phase(playTicks) < 3 ? "oh.. sorry" : "nee.");
+                    stopTask();
+                    if (Story.phase(playTicks) < 3) wanderAway();
+                } else if (has(text, "kom", "kom hier")) {
+                    stopTask();
                     say("kom eraan");
                     ServerPlayer p = friendPlayer();
                     if (p != null) getNavigation().moveTo(p, 1.3);
@@ -192,30 +218,156 @@ public class PlayerZero extends PathfinderMob {
         setSprinting(getNavigation().isInProgress() && dist > 10);
     }
 
-    /** In de buurt blijven zonder te volgen, met kleine dingen die spelers doen. */
+    void hold(ItemStack stack) {
+        if (!ItemStack.isSameItem(getMainHandItem(), stack)) setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+        setDropChance(EquipmentSlot.MAINHAND, 0F);
+    }
+
+    void start(Tasks.Task next) {
+        stopTask();
+        task = next;
+    }
+
+    private void stopTask() {
+        if (task != null && level() instanceof ServerLevel level) task.stop(this, level);
+        task = null;
+        getNavigation().stop();
+    }
+
+    private void wanderAway() {
+        ServerPlayer p = friendPlayer();
+        if (p != null) wander(p, 1.0);
+        actionTimer = 20 * 8;
+    }
+
+    int playTicks() { return playTicks; }
+
+    void skipTo(int minutes) {
+        playTicks = minutes * Story.MINUTE;
+        nextEvent = 0;
+        while (nextEvent < Story.EVENTS.length && Story.EVENTS[nextEvent].minute() < minutes) nextEvent++;
+    }
+
+    /** Start een verhaalmoment. false = nu niet mogelijk. */
+    private boolean run(Story.Event event, ServerLevel level, ServerPlayer p) {
+        mystery = event.answer();
+        mysteryTicks = 20 * 45;
+        switch (event.kind()) {
+            case ANIMAL -> {
+                Tasks.Lead lead = Tasks.leadToAnimal(this, level, p);
+                if (lead == null) return false;
+                say(event.line());
+                start(lead);
+            }
+            case RUIN -> {
+                BlockPos ruin = Tasks.buildRuin(this, level, p);
+                if (ruin == null) return false;
+                say(event.line());
+                start(new Tasks.Lead(ruin.offset(0, 0, 3), null, "hier woonde ik.", "met iemand"));
+            }
+            case GIFT -> {
+                boolean flower = event.line().contains("bloem");
+                start(new Tasks.Give(flower ? new ItemStack(Items.POPPY) : new ItemStack(Items.BREAD, 4), event.line()));
+            }
+            default -> {
+                stopTask();
+                getNavigation().moveTo(p, 1.0);
+                actionTimer = 20 * 10;
+                say(event.line());
+            }
+        }
+        return true;
+    }
+
+    /** In de buurt blijven zonder te volgen, en doen wat een speler doet. */
     private void play(ServerLevel level, ServerPlayer p, double dist) {
+        playTicks++;
+        if (mystery != null && --mysteryTicks <= 0) mystery = null;
         if (dist > 48) {
+            stopTask();
             BlockPos spot = Spots.beside(level, p, -14); // achter de speler
             teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
             return;
         }
-        if (dist > 20) {
+        boolean leading = task instanceof Tasks.Lead;
+
+        // monsters gaan voor
+        if (tickCount % 10 == 0 && !leading && !(task instanceof Tasks.Defend)) {
+            var monster = Tasks.threat(level, p);
+            if (monster != null) {
+                if (random.nextInt(3) == 0) say(pick("pas op!", "ik heb hem", "achter mij"));
+                start(new Tasks.Defend(monster));
+            }
+        }
+        // verhaal op de tijdlijn (ongeveer elke 2 a 3 minuten)
+        if (nextEvent < Story.EVENTS.length && playTicks >= Story.EVENTS[nextEvent].minute() * Story.MINUTE
+                && !leading && !(task instanceof Tasks.Defend) && lines.isEmpty()) {
+            if (run(Story.EVENTS[nextEvent], level, p)) nextEvent++;
+            else playTicks -= 200;
+        }
+        if (--chatterTimer <= 0 && lines.isEmpty() && mystery == null) {
+            chatterTimer = 20 * (45 + random.nextInt(50));
+            say(pick(Story.CHATTER[Story.phase(playTicks) - 1]));
+        }
+
+        if (task != null) {
+            try {
+                Tasks.Task current = task;
+                boolean done = current.tick(this, level, p);
+                current.age++;
+                // een taak kan zelf een nieuwe starten
+                if (task == current && (done || current.age > current.limit)) stopTask();
+            } catch (RuntimeException e) {
+                com.mojang.logging.LogUtils.getLogger().error("Player 0 taak mislukt", e);
+                task = null;
+            }
+            return;
+        }
+        if (dist > 18) {
             if (tickCount % 20 == 0) getNavigation().moveTo(p, 1.3);
             return;
         }
         if (--actionTimer > 0) return;
-        actionTimer = 30 + random.nextInt(90);
-        switch (random.nextInt(8)) {
-            case 0, 1, 2 -> wander(p, 1.0);
-            case 3 -> wander(p, 1.3);
-            case 4 -> lookSomewhere();
-            case 5 -> {
+        actionTimer = 30 + random.nextInt(70);
+        hold(ItemStack.EMPTY);
+        switch (random.nextInt(14)) {
+            case 0, 1 -> wander(p, 1.0);
+            case 2 -> lookSomewhere();
+            case 3 -> {
                 swing(InteractionHand.MAIN_HAND);
                 getJumpControl().jump();
             }
-            case 6 -> {
+            case 4 -> {
                 if (dist < 6) crouchTicks = 24;
+                else wander(p, 1.3);
+            }
+            case 5, 6, 7 -> {
+                BlockPos tree = Tasks.findTree(level, blockPosition());
+                if (tree != null) start(new Tasks.Mine(tree, new ItemStack(Items.STONE_AXE), 40, 5));
                 else wander(p, 1.0);
+            }
+            case 8 -> {
+                BlockPos grass = Tasks.findGrass(level, this, p.blockPosition());
+                if (grass != null) start(new Tasks.Mine(grass, new ItemStack(Items.STONE_SHOVEL), 14, 1));
+            }
+            case 9 -> {
+                if (wood > 0) start(new Tasks.Craft());
+            }
+            case 10 -> {
+                if (random.nextInt(3) == 0) start(new Tasks.Cook());
+            }
+            case 11 -> { // eten
+                hold(new ItemStack(Items.BREAD));
+                playSound(SoundEvents.GENERIC_EAT.value(), 0.8F, 1F);
+                actionTimer = 35;
+            }
+            case 12 -> {
+                if (wood >= 3 && random.nextBoolean()) {
+                    wood -= 3;
+                    start(new Tasks.Give(new ItemStack(Items.OAK_PLANKS, 12), "planken voor je huis"));
+                } else if (level.getMaxLocalRawBrightness(p.blockPosition()) < 7) {
+                    start(new Tasks.Give(new ItemStack(Items.TORCH, 8), "het is donker, hier"));
+                }
             }
             default -> getNavigation().stop();
         }
@@ -260,6 +412,11 @@ public class PlayerZero extends PathfinderMob {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putInt("Stage", stage);
+        output.putInt("PlayTicks", playTicks);
+        output.putInt("NextEvent", nextEvent);
+        output.putInt("Wood", wood);
+        if (table != null) output.putLong("Table", table.asLong());
+        if (furnace != null) output.putLong("Furnace", furnace.asLong());
         if (friend != null) output.putString("Friend", friend.toString());
     }
 
@@ -267,6 +424,12 @@ public class PlayerZero extends PathfinderMob {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         stage = input.getIntOr("Stage", ARRIVING);
+        playTicks = input.getIntOr("PlayTicks", 0);
+        nextEvent = input.getIntOr("NextEvent", 0);
+        wood = input.getIntOr("Wood", 0);
+        long t = input.getLongOr("Table", Long.MIN_VALUE), f = input.getLongOr("Furnace", Long.MIN_VALUE);
+        table = t == Long.MIN_VALUE ? null : BlockPos.of(t);
+        furnace = f == Long.MIN_VALUE ? null : BlockPos.of(f);
         String id = input.getStringOr("Friend", "");
         friend = id.isEmpty() ? null : UUID.fromString(id);
     }
