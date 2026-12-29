@@ -16,6 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -50,6 +51,11 @@ public class PlayerZero extends PathfinderMob {
     private int chatterTimer = 20 * 50;
     private String mystery;
     private int mysteryTicks;
+    /** 0 = nog niet, 1 = de vraag gesteld, 2 = achtervolging, 3 = afscheid */
+    private int finale;
+    private int finaleTicks;
+    private int scaryTimer = 20 * 30;
+    private final Deque<String> recent = new ArrayDeque<>();
 
     public PlayerZero(EntityType<? extends PlayerZero> type, Level level) {
         super(type, level);
@@ -133,6 +139,20 @@ public class PlayerZero extends PathfinderMob {
                 }
             }
             case PLAYING -> {
+                if (finale == 1) {
+                    if (has(text, "nee", "niet", "nope", "nooit")) {
+                        say("dan moet ik je houden");
+                        chase();
+                    } else if (has(text, "ja", "jaa", "oke", "ok", "tuurlijk", "altijd", "yes")) {
+                        say("dankje.");
+                        say("dan hoef ik niet meer te zoeken");
+                        ending();
+                    } else {
+                        say("ja of nee?");
+                    }
+                    return;
+                }
+                if (finale > 1) return;
                 if (mystery != null && has(text, "wat", "huh", "hoezo", "waarom", "bedoel", "wie", "vertel")) {
                     say(mystery);
                     mystery = null;
@@ -144,6 +164,12 @@ public class PlayerZero extends PathfinderMob {
                     say(Story.phase(playTicks) < 3 ? "oh.. sorry" : "nee.");
                     stopTask();
                     if (Story.phase(playTicks) < 3) wanderAway();
+                } else if (Story.phase(playTicks) >= 3 && has(text, "hoi", "hey", "hallo", "yo")) {
+                    say(pick("je praat tegen mij <3", "eindelijk", "zeg het nog een keer"));
+                } else if (Story.phase(playTicks) >= 3 && has(text, "wie ben jij", "wie ben je")) {
+                    say(pick("je beste vriend", "degene die bleef", "dat weet je toch"));
+                } else if (Story.phase(playTicks) >= 3 && has(text, "doei", "dag", "ik ga")) {
+                    say(pick("nee", "jij gaat nergens heen"));
                 } else if (has(text, "kom", "kom hier")) {
                     stopTask();
                     say("kom eraan");
@@ -207,6 +233,7 @@ public class PlayerZero extends PathfinderMob {
                 } catch (RuntimeException e) { // nooit het spel laten crashen tijdens een opname
                     com.mojang.logging.LogUtils.getLogger().error("Player 0 fout", e);
                     task = null;
+                    setInvisible(false);
                 }
             }
         }
@@ -250,9 +277,119 @@ public class PlayerZero extends PathfinderMob {
     int playTicks() { return playTicks; }
 
     void skipTo(int minutes) {
+        stopTask();
+        finale = 0;
+        scaryTimer = 20 * 10;
         playTicks = minutes * Story.MINUTE;
         nextEvent = 0;
         while (nextEvent < Story.EVENTS.length && Story.EVENTS[nextEvent].minute() < minutes) nextEvent++;
+    }
+
+    private void chase() {
+        finale = 2;
+        start(new Scary.Chase());
+    }
+
+    void ending() {
+        finale = 3;
+        start(new Scary.Goodbye());
+    }
+
+    private void startFinale(ServerLevel level, ServerPlayer p) {
+        finale = 1;
+        finaleTicks = 0;
+        mystery = null;
+        lines.clear();
+        lineTimer = 0;
+        stopTask();
+        level.getServer().getCommands().performPrefixedCommand(
+                level.getServer().createCommandSourceStack().withSuppressedOutput(), "time set midnight");
+        var bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
+        if (bolt != null) {
+            BlockPos at = Spots.beside(level, p, 8);
+            bolt.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
+            bolt.setVisualOnly(true);
+            level.addFreshEntity(bolt);
+        }
+        BlockPos spot = Spots.beside(level, p, 4);
+        teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        say("ik heb nagedacht");
+        say("jij gaat ooit ook op verlaten drukken");
+        say("blijf je voor altijd bij mij? ja of nee");
+    }
+
+    /** Voor de commando's: meteen een eng moment. */
+    boolean doNow(String name) {
+        ServerPlayer p = friendPlayer();
+        if (p == null || stage != PLAYING || !(level() instanceof ServerLevel level)) return false;
+        if (name.equals("einde")) {
+            startFinale(level, p);
+            return true;
+        }
+        Scary.Act act = Scary.create(name, this, level, p, Math.max(3, Story.phase(playTicks)));
+        if (act == null) return false;
+        start(act);
+        return true;
+    }
+
+    /** Kiest een eng moment dat hij niet net heeft gedaan. Hoe later de fase, hoe vaker en erger. */
+    private void scare(ServerLevel level, ServerPlayer p) {
+        int phase = Story.phase(playTicks);
+        if (phase < 2 || phase > 4) return;
+        if (p.isSleeping() && phase >= 3) {
+            start(new Scary.Bed(phase));
+            return;
+        }
+        if (--scaryTimer > 0 || !lines.isEmpty()) return;
+        boolean indoors = !level.canSeeSky(p.blockPosition().above());
+        String[] pool = switch (phase) {
+            case 2 -> new String[] {"raam", "deur", "bord"};
+            case 3 -> new String[] {"raam", "deur", "torch", "staren", "wegrennen", "bord", "diamant"};
+            default -> new String[] {"raam", "deur", "torch", "staren", "wegrennen", "bord", "diamant", "nepweg", "slaan"};
+        };
+        for (int tries = 0; tries < 12; tries++) {
+            String name = pool[random.nextInt(pool.length)];
+            // als je binnen zit komt hij vaker aan raam of deur
+            if (indoors && tries < 3) name = random.nextBoolean() ? "raam" : "deur";
+            if (recent.contains(name) && tries < 9) continue;
+            Scary.Act act = Scary.create(name, this, level, p, phase);
+            if (act == null) continue;
+            recent.add(name);
+            if (recent.size() > 2) recent.poll();
+            start(act);
+            break;
+        }
+        scaryTimer = 20 * switch (phase) {
+            case 2 -> 90 + random.nextInt(50);
+            case 3 -> 35 + random.nextInt(30);
+            default -> 18 + random.nextInt(20);
+        };
+    }
+
+    /** Alleen voor de testserver: laat elk moment een keer draaien met een nepspeler. */
+    String selfTest(ServerLevel level, ServerPlayer fake) {
+        StringBuilder out = new StringBuilder();
+        for (String name : Scary.NAMES) out.append(name).append('=').append(testTask(Scary.create(name, this, level, fake, 4), level, fake)).append(' ');
+        out.append("jacht=").append(testTask(new Scary.Chase(), level, fake));
+        out.append(" hout=").append(testTask(new Tasks.Craft(), level, fake));
+        out.append(" koken=").append(testTask(new Tasks.Cook(), level, fake));
+        out.append(" dier=").append(testTask(Tasks.leadToAnimal(this, level, fake), level, fake));
+        out.append(" ruine=").append(Tasks.buildRuin(this, level, fake) != null);
+        startFinale(level, fake);
+        return out.append(" einde=ok").toString();
+    }
+
+    private String testTask(Tasks.Task t, ServerLevel level, ServerPlayer fake) {
+        if (t == null) return "nvt";
+        try {
+            for (; t.age < Math.min(t.limit, 1500) && !isRemoved(); t.age++) if (t.tick(this, level, fake)) break;
+            t.stop(this, level);
+            task = null;
+            return "ok";
+        } catch (RuntimeException e) {
+            com.mojang.logging.LogUtils.getLogger().error("zelftest", e);
+            return "FOUT";
+        }
     }
 
     /** Start een verhaalmoment. false = nu niet mogelijk. */
@@ -290,7 +427,16 @@ public class PlayerZero extends PathfinderMob {
     private void play(ServerLevel level, ServerPlayer p, double dist) {
         playTicks++;
         if (mystery != null && --mysteryTicks <= 0) mystery = null;
-        if (dist > 48) {
+        if (finale == 0 && Story.phase(playTicks) >= 5) startFinale(level, p);
+        if (finale == 1 && lines.isEmpty() && ++finaleTicks > 20 * 30) { // geen antwoord
+            say("dat is ook een antwoord");
+            chase();
+        }
+        // na herladen van de wereld het einde weer oppakken
+        if (task == null && finale == 2) chase();
+        if (task == null && finale == 3) ending();
+        boolean acting = task instanceof Scary.Act;
+        if (dist > 48 && !acting) {
             stopTask();
             BlockPos spot = Spots.beside(level, p, -14); // achter de speler
             teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
@@ -299,7 +445,7 @@ public class PlayerZero extends PathfinderMob {
         boolean leading = task instanceof Tasks.Lead;
 
         // monsters gaan voor
-        if (tickCount % 10 == 0 && !leading && !(task instanceof Tasks.Defend)) {
+        if (tickCount % 10 == 0 && finale == 0 && !acting && !leading && !(task instanceof Tasks.Defend)) {
             var monster = Tasks.threat(level, p);
             if (monster != null) {
                 if (random.nextInt(3) == 0) say(pick("pas op!", "ik heb hem", "achter mij"));
@@ -308,22 +454,27 @@ public class PlayerZero extends PathfinderMob {
         }
         // verhaal op de tijdlijn (ongeveer elke 2 a 3 minuten)
         if (nextEvent < Story.EVENTS.length && playTicks >= Story.EVENTS[nextEvent].minute() * Story.MINUTE
-                && !leading && !(task instanceof Tasks.Defend) && lines.isEmpty()) {
+                && finale == 0 && !acting && !leading && !(task instanceof Tasks.Defend) && lines.isEmpty()) {
             if (run(Story.EVENTS[nextEvent], level, p)) nextEvent++;
             else playTicks -= 200;
         }
-        if (--chatterTimer <= 0 && lines.isEmpty() && mystery == null) {
+        if (--chatterTimer <= 0 && finale == 0 && !acting && lines.isEmpty() && mystery == null) {
             chatterTimer = 20 * (45 + random.nextInt(50));
             say(pick(Story.CHATTER[Story.phase(playTicks) - 1]));
         }
 
+        if (finale == 0 && !(task instanceof Scary.Act) && !(task instanceof Tasks.Lead) && !(task instanceof Tasks.Defend)) scare(level, p);
+        if (finale == 1 && task == null) {
+            if (dist > 4 && tickCount % 10 == 0) getNavigation().moveTo(p, 1.0);
+            return;
+        }
         if (task != null) {
             try {
                 Tasks.Task current = task;
                 boolean done = current.tick(this, level, p);
                 current.age++;
                 // een taak kan zelf een nieuwe starten
-                if (task == current && (done || current.age > current.limit)) stopTask();
+                if (isAlive() && task == current && (done || current.age > current.limit)) stopTask();
             } catch (RuntimeException e) {
                 com.mojang.logging.LogUtils.getLogger().error("Player 0 taak mislukt", e);
                 task = null;
@@ -421,6 +572,7 @@ public class PlayerZero extends PathfinderMob {
         output.putInt("Stage", stage);
         output.putInt("PlayTicks", playTicks);
         output.putInt("NextEvent", nextEvent);
+        output.putInt("Finale", finale);
         output.putInt("Wood", wood);
         if (table != null) output.putLong("Table", table.asLong());
         if (furnace != null) output.putLong("Furnace", furnace.asLong());
@@ -433,6 +585,8 @@ public class PlayerZero extends PathfinderMob {
         stage = input.getIntOr("Stage", ARRIVING);
         playTicks = input.getIntOr("PlayTicks", 0);
         nextEvent = input.getIntOr("NextEvent", 0);
+        finale = input.getIntOr("Finale", 0);
+        setInvisible(false);
         wood = input.getIntOr("Wood", 0);
         long t = input.getLongOr("Table", Long.MIN_VALUE), f = input.getLongOr("Furnace", Long.MIN_VALUE);
         table = t == Long.MIN_VALUE ? null : BlockPos.of(t);

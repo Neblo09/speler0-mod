@@ -1,7 +1,12 @@
 package nl.neblo09.speler0;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -51,6 +56,15 @@ public final class Speler0Mod {
                             Summoning.remove(c.getSource().getServer());
                             return 1;
                         }))
+                        .then(Commands.literal("doe").then(Commands.argument("wat", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                        (Scary.NAMES_LIST + " einde").split(" "), b))
+                                .executes(c -> {
+                                    PlayerZero zero = Summoning.find(c.getSource().getServer());
+                                    boolean ok = zero != null && zero.doNow(StringArgumentType.getString(c, "wat"));
+                                    if (!ok) c.getSource().sendFailure(Component.literal("Dat kan nu niet (geen raam/deur, of hij mag nog niet spelen)."));
+                                    return ok ? 1 : 0;
+                                })))
                         .then(Commands.literal("tijd").then(Commands.argument("minuten", IntegerArgumentType.integer(0, 60)).executes(c -> {
                             PlayerZero zero = Summoning.find(c.getSource().getServer());
                             if (zero == null) return 0;
@@ -58,5 +72,18 @@ public final class Speler0Mod {
                             return 1;
                         }))));
         RegisterCommandsEvent.BUS.addListener(commands);
+        if (System.getProperty("speler0.test") != null) {
+            java.util.function.Consumer<RegisterCommandsEvent> test = e -> e.getDispatcher().register(
+                    Commands.literal("player0test").executes(c -> {
+                        ServerLevel level = c.getSource().getServer().overworld();
+                        PlayerZero zero = Summoning.find(c.getSource().getServer());
+                        var fake = FakePlayerFactory.getMinecraft(level);
+                        fake.snapTo(zero.getX() + 3, zero.getY(), zero.getZ(), 0F, 0F);
+                        String result = zero.selfTest(level, fake);
+                        com.mojang.logging.LogUtils.getLogger().info("ZELFTEST {}", result);
+                        return 1;
+                    }));
+            RegisterCommandsEvent.BUS.addListener(test);
+        }
     }
 }
