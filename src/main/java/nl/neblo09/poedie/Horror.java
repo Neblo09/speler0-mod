@@ -195,10 +195,10 @@ final class Horror {
                                 Math.floorMod(Math.round(p.getYRot() / 22.5F) + 8, 16)));
                 if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
                     String[] lines = Texts.next("BORD").split("\\|");
-                    sign.updateText(t -> {
-                        for (int i = 0; i < Math.min(4, lines.length); i++) t = t.setMessage(i, Component.literal(lines[i].trim()));
-                        return t;
-                    }, true);
+                    List<Component> text = new ArrayList<>();
+                    for (int i = 0; i < 4; i++) text.add(Component.literal(i < lines.length ? lines[i].trim() : ""));
+                    sign.setText(new net.minecraft.world.level.block.entity.SignText(text, text,
+                            net.minecraft.world.item.DyeColor.BLACK, false), net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
                 }
                 yield true;
             }

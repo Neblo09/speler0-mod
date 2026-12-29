@@ -29,10 +29,6 @@ jobs:
           echo 'forceload add -48 -48 48 48' >&3; sleep 5
           echo 'summon cow 5 -60 5' >&3; echo 'setblock 3 -60 3 oak_door[half=lower] strict' >&3; echo 'setblock 3 -59 3 oak_door[half=upper] strict' >&3; sleep 3
           echo 'poedietest' >&3; sleep 20; echo 'stop' >&3; sleep 15
-      - name: Api
-        run: |
-          J=$(for f in $(find ~/.gradle ~/.minecraftforge build -name '*.jar' 2>/dev/null); do unzip -l $f 2>/dev/null | grep -q 'world/level/block/entity/SignBlockEntity.class' && echo $f; done | head -1)
-          javap -cp "$J" net.minecraft.world.level.block.entity.SignBlockEntity net.minecraft.world.level.block.entity.SignText net.minecraft.world.level.block.entity.SignTextSlot > /tmp/out/api.txt 2>&1 || true
       - name: Resultaat
         run: |
           cd /tmp/out && git init -q -b build-poedie && git config user.name ci && git config user.email ci@users.noreply.github.com
