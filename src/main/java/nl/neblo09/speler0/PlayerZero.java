@@ -201,14 +201,21 @@ public class PlayerZero extends PathfinderMob {
                     stageTicks = 0;
                 }
             }
-            default -> play(level, p, dist);
+            default -> {
+                try {
+                    play(level, p, dist);
+                } catch (RuntimeException e) { // nooit het spel laten crashen tijdens een opname
+                    com.mojang.logging.LogUtils.getLogger().error("Player 0 fout", e);
+                    task = null;
+                }
+            }
         }
 
         // hoofd
         if (lookAwayTicks > 0) {
             lookAwayTicks--;
             getLookControl().setLookAt(lookX, lookY, lookZ, 30F, 30F);
-        } else if (dist < 16 && (stage != PLAYING || getNavigation().isDone())) {
+        } else if (dist < 16 && (stage != PLAYING || (task == null && getNavigation().isDone()))) {
             getLookControl().setLookAt(p, 30F, 30F);
         }
 
@@ -251,7 +258,7 @@ public class PlayerZero extends PathfinderMob {
     /** Start een verhaalmoment. false = nu niet mogelijk. */
     private boolean run(Story.Event event, ServerLevel level, ServerPlayer p) {
         mystery = event.answer();
-        mysteryTicks = 20 * 45;
+        mysteryTicks = 20 * 120;
         switch (event.kind()) {
             case ANIMAL -> {
                 Tasks.Lead lead = Tasks.leadToAnimal(this, level, p);

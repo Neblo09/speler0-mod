@@ -92,6 +92,7 @@ final class Tasks {
         private final int time;
         private int left;
         private int progress;
+        private int stuck;
 
         Mine(BlockPos first, ItemStack tool, int time, int amount) {
             this.pos = first;
@@ -105,7 +106,8 @@ final class Tasks {
             if (pos == null || level.getBlockState(pos).isAir()) return true;
             me.hold(tool);
             look(me, pos);
-            if (!reach(me, pos, 1.0) || !exposed(level, pos)) return false;
+            if (!reach(me, pos, 1.0) || !exposed(level, pos)) return ++stuck > 120; // lukt niet: opgeven
+            stuck = 0;
             if (me.tickCount % 5 == 0) {
                 me.swing(InteractionHand.MAIN_HAND);
                 var sound = level.getBlockState(pos).getSoundType();
