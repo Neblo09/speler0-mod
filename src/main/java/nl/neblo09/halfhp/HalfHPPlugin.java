@@ -40,8 +40,10 @@ public final class HalfHPPlugin extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player player) || !protectedPlayers.contains(player.getUniqueId())) return;
-        if (player.getHealth() - event.getFinalDamage() < 1.0) {
+        // getFinalDamage = wat overblijft nadat de gouden hartjes hun deel hebben opgevangen
+        if (event.getFinalDamage() > 0 && player.getHealth() - event.getFinalDamage() < 1.0) {
             event.setDamage(0);
+            player.setAbsorptionAmount(0); // de klap was groter dan je gouden hartjes, dus die zijn op
             player.setHealth(Math.min(player.getHealth(), 1.0));
         }
     }
