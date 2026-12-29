@@ -41,9 +41,8 @@ public final class Speler0Mod {
 
         BlockEvent.EntityPlaceEvent.BUS.addListener(e -> Summoning.onPlace(e));
         TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Summoning.tick(e.server()));
-        ServerChatEvent.BUS.addListener(e -> {
-            PlayerZero.heard(e.getPlayer(), e.getRawText());
-        });
+        java.util.function.Consumer<ServerChatEvent> chat = e -> PlayerZero.heard(e.getPlayer(), e.getRawText());
+        ServerChatEvent.BUS.addListener(chat);
         RegisterCommandsEvent.BUS.addListener(e -> e.getDispatcher().register(
                 Commands.literal("player0").then(Commands.literal("weg").executes(c -> {
                     Summoning.remove(c.getSource().getServer());
