@@ -1,0 +1,20 @@
+name: mdk
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mdk.yml']
+permissions:
+  contents: write
+jobs:
+  mdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Haal de Forge MDK op
+        run: |
+          B=https://maven.minecraftforge.net/net/minecraftforge/forge
+          V=$(curl -s $B/maven-metadata.xml | grep -oE '1\.21\.11-61\.[0-9.]+' | sort -V | tail -1)
+          curl -sSfLo /tmp/mdk.zip $B/$V/forge-$V-mdk.zip
+          rm -rf mdk && unzip -q /tmp/mdk.zip -d mdk && echo $V > mdk/VERSION
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git checkout -b mdk-info && git add -f mdk && git commit -qm "MDK $V" && git push -f origin mdk-info
