@@ -42,6 +42,7 @@ public class PlayerZero extends PathfinderMob {
 
     private int actionTimer = 60;
     private int crouchTicks;
+    boolean sneaking;
     private int lookAwayTicks;
     private double lookX, lookY, lookZ;
 
@@ -285,7 +286,7 @@ public class PlayerZero extends PathfinderMob {
 
         if (crouchTicks > 0) crouchTicks--;
         // snel bukken = begroeten
-        setPose(crouchTicks > 0 && (crouchTicks / 4) % 2 == 0 ? Pose.CROUCHING : Pose.STANDING);
+        setPose(sneaking || crouchTicks > 0 && (crouchTicks / 4) % 2 == 0 ? Pose.CROUCHING : Pose.STANDING);
         setSprinting(getNavigation().isInProgress() && dist > 10);
     }
 

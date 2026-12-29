@@ -29,6 +29,7 @@ final class Scary {
         @Override
         void stop(PlayerZero me, ServerLevel level) {
             me.setInvisible(false);
+            me.sneaking = false;
             me.hold(ItemStack.EMPTY);
         }
     }
@@ -466,7 +467,7 @@ final class Scary {
             Vec3 goal = p.position().add(offset);
             if (age % 5 == 0) me.getNavigation().moveTo(goal.x, goal.y, goal.z, 1.2);
             face(me, p);
-            me.setPose(p.isCrouching() ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
+            me.sneaking = p.isCrouching();
             if (p.swinging) me.swing(InteractionHand.MAIN_HAND);
             me.hold(p.getMainHandItem());
             if (age == 300) me.say("ik kan ook jou zijn");
