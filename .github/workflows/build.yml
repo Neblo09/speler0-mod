@@ -16,6 +16,21 @@ jobs:
         run: |
           mkdir -p /tmp/out
           ./gradlew build --no-configuration-cache > /tmp/out/build.log 2>&1 && cp build/libs/*.jar /tmp/out/ || touch /tmp/out/FAILED
+      - name: Test op een echte Forge-server
+        run: |
+          test -f /tmp/out/FAILED && exit 0
+          V=1.21.11-61.2.6
+          mkdir -p /tmp/srv/mods && cd /tmp/srv
+          curl -sSfLO https://maven.minecraftforge.net/net/minecraftforge/forge/$V/forge-$V-installer.jar
+          java -jar forge-$V-installer.jar --installServer > install.log 2>&1
+          cp /tmp/out/*.jar mods/ && echo eula=true > eula.txt
+          printf 'level-type=minecraft\\:flat\nonline-mode=false\n' > server.properties
+          mkfifo in; (timeout 300 ./run.sh nogui < in > /tmp/out/server.log 2>&1 &) ; exec 3> in
+          for i in $(seq 1 120); do sleep 2; grep -q 'Done (' /tmp/out/server.log && break; done
+          echo 'forceload add 0 0' >&3; sleep 3
+          echo 'summon speler0:player0 0 -60 0' >&3; sleep 15
+          echo 'data get entity @e[type=speler0:player0,limit=1]' >&3; sleep 3
+          echo 'stop' >&3; sleep 15
       - name: Zet resultaat op de branch build-out
         run: |
           cd /tmp/out && git init -q -b build-out && git config user.name ci && git config user.email ci@users.noreply.github.com
