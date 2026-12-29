@@ -34,6 +34,7 @@ public final class Speler0Mod {
                     .sized(0.6F, 1.8F)
                     .eyeHeight(1.62F)
                     .clientTrackingRange(10)
+                    .fireImmune()
                     .build(ENTITIES.key("player0")));
 
     public Speler0Mod(FMLJavaModLoadingContext context) {
@@ -46,7 +47,12 @@ public final class Speler0Mod {
 
         java.util.function.Consumer<BlockEvent.EntityPlaceEvent> place = Summoning::onPlace;
         BlockEvent.EntityPlaceEvent.BUS.addListener(place);
-        TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Summoning.tick(e.server()));
+        TickEvent.ServerTickEvent.Post.BUS.addListener(e -> {
+            Summoning.tick(e.server());
+            Chaos.tick();
+        });
+        java.util.function.Consumer<net.minecraftforge.event.server.ServerStoppingEvent> stopping = e -> Chaos.stop();
+        net.minecraftforge.event.server.ServerStoppingEvent.BUS.addListener(stopping);
         java.util.function.Consumer<ServerChatEvent> chat = e -> PlayerZero.heard(e.getPlayer(), e.getRawText());
         ServerChatEvent.BUS.addListener(chat);
         java.util.function.Consumer<RegisterCommandsEvent> commands = e -> e.getDispatcher().register(

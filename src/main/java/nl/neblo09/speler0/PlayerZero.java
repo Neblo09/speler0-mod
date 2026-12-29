@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -49,6 +51,7 @@ public class PlayerZero extends PathfinderMob {
     private int playTicks;
     private int nextEvent;
     private int chatterTimer = 20 * 50;
+    private BlockPos mineAfterTalk;
     private String mystery;
     private int mysteryTicks;
     /** 0 = nog niet, 1 = de vraag gesteld, 2 = achtervolging, 3 = afscheid */
@@ -113,6 +116,68 @@ public class PlayerZero extends PathfinderMob {
         return false;
     }
 
+    private void converse(String text) {
+        ServerPlayer p = friendPlayer();
+        if (p == null) return;
+        // een echte speler stopt met hakken om te typen
+        if (task instanceof Tasks.Mine) stopTask();
+        boolean late = Story.phase(playTicks) >= 3;
+        boolean busy = task instanceof Scary.Act;
+        if (has(text, "bedankt", "dankje", "dank je", "thanks", "thx")) {
+            say(pick("graag gedaan :)", "voor jou altijd", "<3"));
+        } else if (has(text, "ga weg", "rot op", "stop", "laat me met rust")) {
+            say(late ? "nee." : "oh.. sorry");
+            if (!late) { stopTask(); wanderAway(); }
+        } else if (has(text, "kom", "kom hier")) {
+            say(late ? "ik ben al dichtbij" : "kom eraan");
+            if (!busy) { stopTask(); getNavigation().moveTo(p, 1.3); actionTimer = 100; }
+        } else if (has(text, "hout halen", "haal hout", "hak hout", "ga hakken")) {
+            BlockPos tree = Tasks.findTree((ServerLevel) level(), blockPosition());
+            say(tree != null ? "oke, ik haal hout" : "ik zie geen bomen");
+            if (tree != null && !busy) { say("momentje"); mineAfterTalk = tree; }
+        } else if (has(text, "geef", "heb je eten", "eten", "honger")) {
+            say(late ? "alleen als je blijft" : "tuurlijk");
+            if (!busy) start(new Tasks.Give(new ItemStack(Items.BREAD, 3), "hier"));
+        } else if (has(text, "help")) {
+            say(late ? "ik help je altijd. altijd" : "ik kom helpen!");
+            if (!busy) { stopTask(); getNavigation().moveTo(p, 1.4); actionTimer = 100; }
+        } else if (!topic(text, late)) {
+            if (mystery != null && has(text, "wat", "huh", "hoezo", "waarom", "bedoel", "vertel")) {
+                say(mystery);
+                mystery = null;
+                stopTask();
+                wanderAway();
+            } else {
+                for (String part : (late ? Talk.UNKNOWN_LATE : Talk.UNKNOWN_EARLY)[random.nextInt((late ? Talk.UNKNOWN_LATE : Talk.UNKNOWN_EARLY).length)]) say(part);
+            }
+        }
+    }
+
+    private boolean topic(String text, boolean late) {
+        for (Talk.Topic topic : Talk.TOPICS) {
+            if (!has(text, topic.triggers())) continue;
+            String[][] answers = late ? topic.late() : topic.early();
+            if (answers.length == 0) { // "wat doe je?"
+                say(doing(late));
+            } else {
+                for (String part : answers[random.nextInt(answers.length)]) say(part);
+                if (has(text, "hoi", "hey", "hallo", "yo", "hee")) crouchTicks = 20;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private String doing(boolean late) {
+        if (task instanceof Scary.Act) return pick("niks", "iets voor ons", "wacht maar");
+        if (task instanceof Tasks.Craft) return "even iets craften";
+        if (task instanceof Tasks.Cook) return "steak braden. voor jou";
+        if (task instanceof Tasks.Lead) return "ik laat je iets zien";
+        if (task instanceof Tasks.Give) return "ik heb iets voor je";
+        return late ? pick("naar jou kijken", "wachten tot je naar mij kijkt", "nadenken over ons")
+                : pick("gewoon een beetje rondkijken", "niks speciaals, jij?", "ik was net hout aan het halen");
+    }
+
     private void reply(String text) {
         if (!lines.isEmpty()) return;
         switch (stage) {
@@ -152,36 +217,8 @@ public class PlayerZero extends PathfinderMob {
                     }
                     return;
                 }
-                if (finale > 1) return;
-                if (mystery != null && has(text, "wat", "huh", "hoezo", "waarom", "bedoel", "wie", "vertel")) {
-                    say(mystery);
-                    mystery = null;
-                    stopTask();
-                    wanderAway();
-                } else if (has(text, "bedankt", "dankje", "dank", "thanks", "thx")) {
-                    say(pick("graag gedaan :)", "voor jou altijd", "<3"));
-                } else if (has(text, "ga weg", "rot op", "stop")) {
-                    say(Story.phase(playTicks) < 3 ? "oh.. sorry" : "nee.");
-                    stopTask();
-                    if (Story.phase(playTicks) < 3) wanderAway();
-                } else if (Story.phase(playTicks) >= 3 && has(text, "hoi", "hey", "hallo", "yo")) {
-                    say(pick("je praat tegen mij <3", "eindelijk", "zeg het nog een keer"));
-                } else if (Story.phase(playTicks) >= 3 && has(text, "wie ben jij", "wie ben je")) {
-                    say(pick("je beste vriend", "degene die bleef", "dat weet je toch"));
-                } else if (Story.phase(playTicks) >= 3 && has(text, "doei", "dag", "ik ga")) {
-                    say(pick("nee", "jij gaat nergens heen"));
-                } else if (has(text, "kom", "kom hier")) {
-                    stopTask();
-                    say("kom eraan");
-                    ServerPlayer p = friendPlayer();
-                    if (p != null) getNavigation().moveTo(p, 1.3);
-                } else if (has(text, "hoi", "hey", "hallo", "yo")) {
-                    say(pick("hey :)", "hoii", "yo"));
-                    crouchTicks = 20;
-                } else if (has(text, "wie ben jij", "wie ben je")) {
-                    say("player 0");
-                    say("gewoon een speler hoor");
-                }
+                if (finale > 1 || lines.size() > 3) return;
+                converse(text);
             }
             default -> { }
         }
@@ -287,6 +324,11 @@ public class PlayerZero extends PathfinderMob {
 
     private void chase() {
         finale = 2;
+        ServerPlayer p = friendPlayer();
+        if (p != null && level() instanceof ServerLevel level) {
+            Chaos.start(level, p.blockPosition());
+            p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20 * 100, 0));
+        }
         start(new Scary.Chase());
     }
 
@@ -344,8 +386,10 @@ public class PlayerZero extends PathfinderMob {
         boolean indoors = !level.canSeeSky(p.blockPosition().above());
         String[] pool = switch (phase) {
             case 2 -> new String[] {"raam", "deur", "bord"};
-            case 3 -> new String[] {"raam", "deur", "torch", "staren", "wegrennen", "bord", "diamant"};
-            default -> new String[] {"raam", "deur", "torch", "staren", "wegrennen", "bord", "diamant", "nepweg", "slaan"};
+            case 3 -> new String[] {"raam", "deur", "torch", "staren", "wegrennen", "bord", "diamant",
+                    "achterje", "geluiden", "nadoen", "kist"};
+            default -> new String[] {"raam", "deur", "torch", "staren", "wegrennen", "bord", "diamant", "nepweg", "slaan",
+                    "achterje", "geluiden", "nadoen", "kist", "sluipen", "graf", "jenaam"};
         };
         for (int tries = 0; tries < 12; tries++) {
             String name = pool[random.nextInt(pool.length)];
@@ -370,6 +414,9 @@ public class PlayerZero extends PathfinderMob {
     String selfTest(ServerLevel level, ServerPlayer fake) {
         StringBuilder out = new StringBuilder();
         for (String name : Scary.NAMES) out.append(name).append('=').append(testTask(Scary.create(name, this, level, fake, 4), level, fake)).append(' ');
+        chase();
+        task = null;
+        out.append("chaos=ok ");
         out.append("jacht=").append(testTask(new Scary.Chase(), level, fake));
         out.append(" hout=").append(testTask(new Tasks.Craft(), level, fake));
         out.append(" koken=").append(testTask(new Tasks.Cook(), level, fake));
@@ -454,11 +501,11 @@ public class PlayerZero extends PathfinderMob {
         }
         // verhaal op de tijdlijn (ongeveer elke 2 a 3 minuten)
         if (nextEvent < Story.EVENTS.length && playTicks >= Story.EVENTS[nextEvent].minute() * Story.MINUTE
-                && finale == 0 && !acting && !leading && !(task instanceof Tasks.Defend) && lines.isEmpty()) {
+                && finale == 0 && !acting && !leading && !(task instanceof Tasks.Mine) && !(task instanceof Tasks.Defend) && lines.isEmpty()) {
             if (run(Story.EVENTS[nextEvent], level, p)) nextEvent++;
             else playTicks -= 200;
         }
-        if (--chatterTimer <= 0 && finale == 0 && !acting && lines.isEmpty() && mystery == null) {
+        if (--chatterTimer <= 0 && !(task instanceof Tasks.Mine) && finale == 0 && !acting && lines.isEmpty() && mystery == null) {
             chatterTimer = 20 * (45 + random.nextInt(50));
             say(pick(Story.CHATTER[Story.phase(playTicks) - 1]));
         }
@@ -479,6 +526,12 @@ public class PlayerZero extends PathfinderMob {
                 com.mojang.logging.LogUtils.getLogger().error("Player 0 taak mislukt", e);
                 task = null;
             }
+            return;
+        }
+        if (!lines.isEmpty()) return; // stilstaan om te typen
+        if (mineAfterTalk != null) {
+            start(new Tasks.Mine(mineAfterTalk, new ItemStack(Items.STONE_AXE), 40, 5));
+            mineAfterTalk = null;
             return;
         }
         if (dist > 18) {
@@ -547,7 +600,7 @@ public class PlayerZero extends PathfinderMob {
     }
 
     private void chatTick(ServerLevel level) {
-        if (lines.isEmpty()) return;
+        if (lines.isEmpty() || task instanceof Tasks.Mine) return;
         if (lineTimer == 0) lineTimer = lines.peek().delay();
         if (--lineTimer == 0) {
             Summoning.broadcast(level.getServer(), Component.literal("<Player 0> " + lines.poll().text()));

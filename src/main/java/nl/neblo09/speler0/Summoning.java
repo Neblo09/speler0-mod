@@ -72,6 +72,7 @@ public final class Summoning {
 
     static void remove(MinecraftServer server) {
         PENDING.clear();
+        Chaos.stop();
         PlayerZero zero = find(server);
         if (zero != null) {
             zero.discard();

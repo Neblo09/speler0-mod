@@ -3,7 +3,7 @@ loaderVersion="[61,)"
 license="All Rights Reserved"
 [[mods]]
 modId="speler0"
-version="1.0.0"
+version="1.1.0"
 displayName="Player 0"
 authors="Neblo09"
 description='''Bouw een pilaar van 3 bedrock...'''

@@ -33,7 +33,8 @@ final class Scary {
         }
     }
 
-    static final String[] NAMES = {"raam", "deur", "wegrennen", "torch", "diamant", "staren", "bord", "nepweg", "bed", "slaan"};
+    static final String[] NAMES = {"raam", "deur", "wegrennen", "torch", "diamant", "staren", "bord", "nepweg", "bed", "slaan",
+            "achterje", "geluiden", "nadoen", "kist", "sluipen", "graf", "jenaam"};
 
     static final String NAMES_LIST = String.join(" ", NAMES);
 
@@ -49,6 +50,13 @@ final class Scary {
             case "nepweg" -> new FakeLeave();
             case "bed" -> p.isSleeping() ? new Bed(phase) : null;
             case "slaan" -> new Poke();
+            case "achterje" -> new Behind();
+            case "geluiden" -> new Noises();
+            case "nadoen" -> new Mimic();
+            case "kist" -> new Gift();
+            case "sluipen" -> new Creep();
+            case "graf" -> new Grave();
+            case "jenaam" -> new YourName();
             default -> null;
         };
     }
@@ -401,6 +409,153 @@ final class Scary {
                 me.say("kijk naar mij als ik bij je ben");
             }
             return age > 80;
+        }
+    }
+
+    // ---------------- vlak achter je, weg als je kijkt ----------------
+    static class Behind extends Act {
+        Behind() { limit = 20 * 20; }
+
+        @Override
+        boolean tick(PlayerZero me, ServerLevel level, ServerPlayer p) {
+            Vec3 look = Vec3.directionFromRotation(0F, p.getYRot());
+            if (age > 30 && (looksAt(p, me) || age >= limit - 2)) {
+                level.sendParticles(ParticleTypes.SMOKE, me.getX(), me.getY() + 1, me.getZ(), 30, 0.2, 0.6, 0.2, 0.01);
+                warp(me, Spots.beside(level, p, -22));
+                return true;
+            }
+            if (age % 10 == 0) {
+                BlockPos at = Spots.near(level, p.getX() - look.x * 1.8, p.getY(), p.getZ() - look.z * 1.8);
+                if (at != null) warp(me, at);
+            }
+            face(me, p);
+            if (age % 60 == 40) sound(level, me.blockPosition(), SoundEvents.WARDEN_AMBIENT, 0.6F, 1.6F);
+            return false;
+        }
+    }
+
+    // ---------------- geluiden om je heen ----------------
+    static class Noises extends Act {
+        Noises() { limit = 20 * 20; }
+
+        @Override
+        boolean tick(PlayerZero me, ServerLevel level, ServerPlayer p) {
+            if (age % 30 == 5) {
+                var all = new net.minecraft.sounds.SoundEvent[] {SoundEvents.CHEST_OPEN, SoundEvents.WOODEN_DOOR_OPEN,
+                        SoundEvents.STONE_BREAK, SoundEvents.GRASS_STEP, SoundEvents.WOOD_STEP, SoundEvents.PLAYER_BREATH};
+                var random = me.getRandom();
+                sound(level, p.blockPosition().offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4),
+                        all[random.nextInt(all.length)], 1.2F, 0.8F);
+            }
+            return age > 200;
+        }
+    }
+
+    // ---------------- doet je precies na ----------------
+    static class Mimic extends Act {
+        private Vec3 offset;
+
+        Mimic() { limit = 20 * 20; }
+
+        @Override
+        boolean tick(PlayerZero me, ServerLevel level, ServerPlayer p) {
+            if (age == 0) {
+                warp(me, Spots.beside(level, p, 4));
+                offset = me.position().subtract(p.position());
+            }
+            Vec3 goal = p.position().add(offset);
+            if (age % 5 == 0) me.getNavigation().moveTo(goal.x, goal.y, goal.z, 1.2);
+            face(me, p);
+            me.setPose(p.isCrouching() ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
+            if (p.swinging) me.swing(InteractionHand.MAIN_HAND);
+            me.hold(p.getMainHandItem());
+            if (age == 300) me.say("ik kan ook jou zijn");
+            return age > 340;
+        }
+    }
+
+    // ---------------- een kist met een cadeau ----------------
+    static class Gift extends Act {
+        @Override
+        boolean tick(PlayerZero me, ServerLevel level, ServerPlayer p) {
+            BlockPos at = Spots.beside(level, p, -5);
+            if (level.getBlockState(at).isAir()) {
+                level.setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState());
+                if (level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                    chest.setItem(4, named(Items.PAPER, "ik heb alles van je onthouden"));
+                    chest.setItem(13, named(Items.POPPY, "voor " + p.getName().getString()));
+                    chest.setItem(22, named(Items.ROTTEN_FLESH, "een stukje van mij"));
+                }
+                me.say("ik heb een cadeau voor je gemaakt. kijk achter je");
+            }
+            return true;
+        }
+
+        private static ItemStack named(net.minecraft.world.item.Item item, String name) {
+            ItemStack stack = new ItemStack(item);
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(name));
+            return stack;
+        }
+    }
+
+    // ---------------- komt alleen dichterbij als je niet kijkt ----------------
+    static class Creep extends Act {
+        Creep() { limit = 20 * 40; }
+
+        @Override
+        boolean tick(PlayerZero me, ServerLevel level, ServerPlayer p) {
+            if (age == 0) warp(me, Spots.beside(level, p, -18));
+            face(me, p);
+            if (!looksAt(p, me) && age % 25 == 24) {
+                Vec3 to = p.position().subtract(me.position());
+                double step = Math.min(4, to.length() - 1.5);
+                if (step > 0) {
+                    Vec3 next = me.position().add(to.normalize().scale(step));
+                    BlockPos at = Spots.near(level, next.x, next.y, next.z);
+                    if (at != null) warp(me, at);
+                    sound(level, me.blockPosition(), SoundEvents.GRASS_STEP, 1.5F, 0.6F);
+                }
+            }
+            if (me.distanceTo(p) < 2.5) {
+                sound(level, p.blockPosition(), SoundEvents.ENDERMAN_STARE, 1.5F, 0.7F);
+                p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0));
+                me.say("gevonden");
+                return true;
+            }
+            return age >= limit - 1;
+        }
+    }
+
+    // ---------------- een graf met jouw naam ----------------
+    static class Grave extends Act {
+        @Override
+        boolean tick(PlayerZero me, ServerLevel level, ServerPlayer p) {
+            BlockPos at = Spots.beside(level, p, -6);
+            BlockPos back = at.north();
+            if (level.getBlockState(at).isAir() && level.getBlockState(back).isAir()) {
+                level.setBlockAndUpdate(back, Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState());
+                writeSign(level, at, p.getName().getString(), "bleef voor altijd");
+                sound(level, at, SoundEvents.SOUL_ESCAPE.value(), 2F, 0.6F);
+                me.say("ik heb alvast een plekje voor je gemaakt");
+            }
+            return true;
+        }
+    }
+
+    // ---------------- typt steeds jouw naam ----------------
+    static class YourName extends Act {
+        YourName() { limit = 20 * 20; }
+
+        @Override
+        boolean tick(PlayerZero me, ServerLevel level, ServerPlayer p) {
+            if (age == 0) warp(me, Spots.beside(level, p, 3));
+            face(me, p);
+            me.getNavigation().stop();
+            if (age % 25 == 10 && age < 160) {
+                Summoning.broadcast(level.getServer(), Component.literal("<Player 0> " + p.getName().getString()));
+            }
+            if (age == 200) me.say("mooie naam. ik houd hem");
+            return age > 240;
         }
     }
 
