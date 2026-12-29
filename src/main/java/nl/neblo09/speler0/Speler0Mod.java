@@ -1,0 +1,53 @@
+package nl.neblo09.speler0;
+
+import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.ServerChatEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+import nl.neblo09.speler0.client.ClientSetup;
+
+@Mod(Speler0Mod.MODID)
+public final class Speler0Mod {
+    public static final String MODID = "speler0";
+
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+
+    public static final RegistryObject<EntityType<PlayerZero>> PLAYER_ZERO = ENTITIES.register("player0",
+            () -> EntityType.Builder.of(PlayerZero::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(10)
+                    .build(ENTITIES.key("player0")));
+
+    public Speler0Mod(FMLJavaModLoadingContext context) {
+        var modBus = context.getModBusGroup();
+        ENTITIES.register(modBus);
+        EntityAttributeCreationEvent.BUS.addListener(e -> e.put(PLAYER_ZERO.get(), PlayerZero.createAttributes().build()));
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ClientSetup.init();
+        }
+
+        BlockEvent.EntityPlaceEvent.BUS.addListener(e -> Summoning.onPlace(e));
+        TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Summoning.tick(e.server()));
+        ServerChatEvent.BUS.addListener(e -> {
+            PlayerZero.heard(e.getPlayer(), e.getRawText());
+        });
+        RegisterCommandsEvent.BUS.addListener(e -> e.getDispatcher().register(
+                Commands.literal("player0").then(Commands.literal("weg").executes(c -> {
+                    Summoning.remove(c.getSource().getServer());
+                    return 1;
+                }))));
+    }
+}
