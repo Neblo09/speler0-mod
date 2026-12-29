@@ -6,7 +6,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -77,7 +77,7 @@ public final class Speler0Mod {
                     Commands.literal("player0test").executes(c -> {
                         ServerLevel level = c.getSource().getServer().overworld();
                         PlayerZero zero = Summoning.find(c.getSource().getServer());
-                        var fake = FakePlayerFactory.getMinecraft(level);
+                        var fake = new FakePlayer(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "zelftest"));
                         fake.snapTo(zero.getX() + 3, zero.getY(), zero.getZ(), 0F, 0F);
                         String result = zero.selfTest(level, fake);
                         com.mojang.logging.LogUtils.getLogger().info("ZELFTEST {}", result);
