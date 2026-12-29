@@ -1,0 +1,12 @@
+name: HalfHPPlugin
+version: '2.0'
+main: nl.neblo09.halfhp.HalfHPPlugin
+api-version: '1.21'
+commands:
+  halfhp:
+    description: Zet half-hartje-bescherming aan of uit voor jezelf
+    usage: /halfhp
+    permission: halfhp.use
+permissions:
+  halfhp.use:
+    default: op

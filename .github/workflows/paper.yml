@@ -1,0 +1,31 @@
+name: paper
+on:
+  push:
+    branches: [halfhp-paper]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - name: Bouw
+        run: |
+          mkdir -p /tmp/out
+          V=$(curl -s https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml | grep -oE '<version>26\.3[^<]*</version>' | sed 's/<[^>]*>//g' | grep -vE 'pre|rc' | sort -V | tail -1)
+          echo "paper-api $V" > /tmp/out/version.txt
+          ./gradlew build -Ppaper=$V > /tmp/out/build.log 2>&1 && cp build/libs/*.jar /tmp/out/ || touch /tmp/out/FAILED
+      - name: Test op een Paper-server
+        run: |
+          test -f /tmp/out/FAILED && exit 0
+          mkdir -p /tmp/srv/plugins && cd /tmp/srv
+          U=$(curl -s -H 'User-Agent: neblo09-build (github.com/neblo09)' https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | grep -oE 'https://fill-data[^"]+\.jar' | head -1)
+          curl -sSfLo server.jar "$U"
+          cp /tmp/out/*.jar plugins/ && echo eula=true > eula.txt && echo online-mode=false > server.properties
+          (sleep 120; echo 'halfhp'; sleep 5; echo stop) | timeout 250 java -jar server.jar nogui > /tmp/out/server.log 2>&1 || true
+      - name: Resultaat
+        run: |
+          cd /tmp/out && git init -q -b build-paper && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "build ${GITHUB_SHA}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" build-paper
