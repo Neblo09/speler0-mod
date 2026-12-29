@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 final class Horror {
     static final String[] NAMES = {"stalk", "achter", "boom", "geluid", "torch", "glitch", "bord", "papier", "chat",
             "dubbel", "deur", "dieren", "voetstappen", "nacht", "eigenchat", "einde"};
-    static final int END_MINUTE = 30;
+    static final int END_MINUTE = 35;
 
     private static UUID victim;
     private static int ticks;
@@ -44,7 +44,7 @@ final class Horror {
     private static int sighting;
     private static boolean ended;
     private static final List<String> recent = new ArrayList<>();
-    private static final double[] SIGHTINGS = {5, 11, 18, 24};
+    private static final double[] SIGHTINGS = {5, 13, 21, 29};
 
     // glitchende cobblestone
     private static int glitchTicks;
@@ -120,8 +120,8 @@ final class Horror {
             if (--timer > 0) return;
             // hoe later, hoe vaker en hoe persoonlijker
             String[] pool = minute < 5 ? new String[] {"geluid", "voetstappen", "torch", "boom"}
-                    : minute < 12 ? new String[] {"geluid", "voetstappen", "torch", "boom", "glitch", "deur", "bord", "dieren"}
-                    : minute < 20 ? new String[] {"boom", "glitch", "torch", "bord", "papier", "chat", "deur", "dieren", "nacht"}
+                    : minute < 13 ? new String[] {"geluid", "voetstappen", "torch", "boom", "glitch", "deur", "bord", "dieren"}
+                    : minute < 23 ? new String[] {"boom", "glitch", "torch", "bord", "papier", "chat", "deur", "dieren", "nacht"}
                     : new String[] {"boom", "glitch", "bord", "papier", "chat", "dubbel", "eigenchat", "dieren", "nacht", "geluid"};
             for (int i = 0; i < 10; i++) {
                 String pick = pool[p.getRandom().nextInt(pool.length)];
@@ -131,7 +131,7 @@ final class Horror {
                 if (recent.size() > 3) recent.remove(0);
                 break;
             }
-            int base = minute < 5 ? 80 : minute < 12 ? 55 : minute < 20 ? 40 : 25;
+            int base = minute < 5 ? 80 : minute < 13 ? 55 : minute < 23 ? 40 : 25;
             timer = 20 * (base + p.getRandom().nextInt(30));
         } catch (RuntimeException e) { // nooit crashen tijdens de prank
             com.mojang.logging.LogUtils.getLogger().error("poedie", e);
@@ -153,7 +153,8 @@ final class Horror {
             case "stalk" -> appear(p, Ding.STALK, new double[] {70, -70, 100, -100, 130, -130, 30, -30}, 30);
             case "achter" -> appear(p, Ding.BEHIND, new double[] {180, 160, -160}, 3);
             case "einde" -> {
-                if (!appear(p, Ding.ATTACK, new double[] {0, 30, -30, 90, -90, 180}, 9)) yield false;
+                double[] front = {0, 30, -30, 90, -90, 180};
+                if (!appear(p, Ding.ATTACK, front, 9) && !appear(p, Ding.ATTACK, front, 4)) yield false;
                 ended = true;
                 command(level, "time set midnight");
                 p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0));

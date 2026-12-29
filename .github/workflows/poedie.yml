@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '21' }
+        with: { distribution: temurin, java-version: '25' }
       - name: Bouw
         run: |
           mkdir -p /tmp/out
@@ -18,7 +18,7 @@ jobs:
       - name: Test op een Forge-server
         run: |
           test -f /tmp/out/FAILED && exit 0
-          V=1.21.11-61.2.6
+          V=26.3-66.1.11
           mkdir -p /tmp/srv/mods && cd /tmp/srv
           curl -sSfLO https://maven.minecraftforge.net/net/minecraftforge/forge/$V/forge-$V-installer.jar
           java -jar forge-$V-installer.jar --installServer > install.log 2>&1
