@@ -35,7 +35,6 @@ final class SelfTest {
         HalfHP.toggle(on);
         var sources = level.damageSources();
         for (var source : new net.minecraft.world.damagesource.DamageSource[] {sources.lava(), sources.playerAttack(off), sources.fall()}) {
-            on.invulnerableTime = 0;
             boolean hurt = on.hurtServer(level, source, 1000F);
             LoggerFactory.getLogger("halfhp").info("TEST aan {} geraakt={} hp={} dood={}", source.getMsgId(), hurt, on.getHealth(), on.isDeadOrDying());
         }
