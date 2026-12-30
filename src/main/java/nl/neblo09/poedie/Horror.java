@@ -46,6 +46,7 @@ final class Horror {
     private static int ticks;
     private static int sighting;
     private static int turn;
+    private static int retry;
     private static final double[] SIGHTINGS = {5, 13, 21, 29};
     private static final Map<UUID, State> states = new HashMap<>();
     private static final Set<UUID> excluded = new HashSet<>();
@@ -72,6 +73,7 @@ final class Horror {
         ticks = 0;
         sighting = 0;
         turn = 0;
+        retry = 0;
         excluded.remove(main);
     }
 
@@ -136,16 +138,15 @@ final class Horror {
             double minute = ticks / 1200.0;
             for (ServerPlayer p : targets) each(p, state(p), minute);
             // het monster blijft zeldzaam: per keer een glimp bij een andere speler
-            if (minute < END_MINUTE && sighting < SIGHTINGS.length && minute >= SIGHTINGS[sighting]) {
+            // gemiste glimpen niet opstapelen
+            while (sighting + 1 < SIGHTINGS.length && minute >= SIGHTINGS[sighting + 1]) sighting++;
+            if (retry > 0) retry--;
+            else if (minute < END_MINUTE && sighting < SIGHTINGS.length && minute >= SIGHTINGS[sighting]) {
                 ServerPlayer p = targets.get(turn % targets.size());
                 for (ServerPlayer t : targets) if (sighting == 0 && t.getUUID().equals(main)) p = t;
-                if (run(sighting == 2 ? "achter" : "stalk", p)) {
-                    sighting++;
-                    turn++;
-                } else {
-                    turn++;
-                    ticks -= 100; // geen goede plek, zo nog eens
-                }
+                turn++;
+                if (run(sighting == 2 ? "achter" : "stalk", p)) sighting++;
+                else retry = 100; // geen goede plek, zo nog eens; het verhaal loopt gewoon door
             }
         } catch (RuntimeException e) { // nooit crashen tijdens de prank
             com.mojang.logging.LogUtils.getLogger().error("poedie", e);
