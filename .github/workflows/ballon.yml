@@ -1,0 +1,25 @@
+name: ballon
+on:
+  push:
+    branches: [ballon]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          mkdir -p /tmp/out
+          ./gradlew build --no-configuration-cache > /tmp/out/build.log 2>&1 || true
+          JAR=""
+          for j in $(find ~/.gradle build .gradle -name '*.jar' -size +10M); do unzip -l $j | grep -q ' net/minecraft/world/entity/Mob.class' && unzip -l $j | grep -q ' net/minecraftforge/event/TickEvent.class' && JAR=$j && echo $j >> /tmp/out/jars.txt; done
+          CP=$(find ~/.gradle -name '*.jar' | tr '\n' ':')
+          unzip -l $JAR | awk '{print $4}' | grep -E '^net/minecraft/client/(model|renderer/(entity|rendertype))/|minecraftforge/(event|client/event)/' | sort > /tmp/out/classes.txt
+          for c in net.minecraft.client.renderer.entity.MobRenderer net.minecraft.client.renderer.entity.LivingEntityRenderer net.minecraft.client.renderer.entity.state.LivingEntityRenderState net.minecraft.client.renderer.entity.state.EntityRenderState net.minecraft.client.renderer.entity.layers.EyesLayer net.minecraft.client.model.EntityModel net.minecraft.client.model.Model net.minecraft.client.model.geom.ModelPart net.minecraft.client.renderer.rendertype.RenderTypes net.minecraft.client.model.geom.builders.CubeListBuilder net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor net.minecraft.world.level.levelgen.structure.StructureStart net.minecraft.world.level.levelgen.structure.StructurePiece net.minecraft.world.level.levelgen.structure.BoundingBox net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece net.minecraft.world.level.chunk.ChunkAccess net.minecraft.server.level.ServerChunkCache net.minecraft.server.level.ServerLevel net.minecraft.server.level.ServerPlayer net.minecraft.world.entity.item.FallingBlockEntity net.minecraft.world.entity.Mob net.minecraft.world.entity.Entity net.minecraft.world.entity.LivingEntity net.minecraft.world.level.block.state.BlockBehaviour net.minecraft.world.level.block.SoundType net.minecraftforge.common.util.ForgeSoundType net.minecraft.world.item.BlockItem net.minecraft.world.item.Item\$Properties net.minecraft.world.level.block.state.BlockBehaviour\$Properties net.minecraft.world.entity.player.Player net.minecraft.world.level.block.Block net.minecraft.world.level.LevelAccessor net.minecraft.world.level.Level net.minecraft.world.level.block.CandleBlock net.minecraft.world.level.block.CandleCakeBlock net.minecraft.world.level.block.entity.ChestBlockEntity net.minecraft.world.level.block.entity.BaseContainerBlockEntity net.minecraft.world.damagesource.DamageSources net.minecraft.sounds.SoundEvent net.minecraft.world.level.levelgen.Heightmap\$Types net.minecraft.core.BlockPos net.minecraft.tags.StructureTags net.minecraft.world.level.storage.LevelResource net.minecraftforge.event.entity.player.PlayerInteractEvent\$RightClickBlock net.minecraftforge.event.entity.EntityJoinLevelEvent net.minecraftforge.event.level.BlockEvent\$BreakEvent net.minecraftforge.event.BuildCreativeModeTabContentsEvent net.minecraftforge.client.event.EntityRenderersEvent\$RegisterLayerDefinitions net.minecraftforge.event.entity.living.LivingDeathEvent net.minecraft.world.level.block.entity.SignBlockEntity net.minecraft.world.level.block.entity.SignText net.minecraft.world.level.LevelReader net.minecraft.world.entity.npc.villager.Villager net.minecraft.world.entity.npc.Villager net.minecraft.world.entity.monster.Monster net.minecraft.world.level.block.state.StateHolder net.minecraft.world.level.block.state.BlockBehaviour\$BlockStateBase net.minecraft.client.model.npc.VillagerModel net.minecraft.world.level.block.WallTorchBlock net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket net.minecraft.server.MinecraftServer; do echo "### $c"; javap -protected -cp "$JAR:$CP" "$c" 2>&1 | tail -n +2; done > /tmp/out/api.txt
+      - run: |
+          cd /tmp/out && git init -q -b build-ballon && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "build ${GITHUB_SHA}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" build-ballon
