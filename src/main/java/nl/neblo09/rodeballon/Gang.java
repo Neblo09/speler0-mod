@@ -92,10 +92,8 @@ final class Gang {
             }
         }
         deur(level, true);
-        for (int u : lampen) lamp(level, u, true);
         // raam naar het zijkamertje
         for (int u = 15; u <= 17; u++) Hulp.zet(level, f.at(u, 2, 1), Blocks.GLASS.defaultBlockState());
-        Hulp.zet(level, f.at(16, 4, 2), hangend(Blocks.SOUL_LANTERN));
         // spinnenwebben, steeds meer
         for (int u = 18; u < 30; u++) if (r.nextInt(4) == 0) Hulp.zet(level, f.at(u, r.nextBoolean() ? 1 : -1, 2), Blocks.COBWEB.defaultBlockState());
         feestkamer(level);
@@ -111,7 +109,6 @@ final class Gang {
             }
         }
         for (int v : new int[] {-3, 3}) Hulp.zet(level, f.at(KAMER, v, 0), Blocks.CANDLE.defaultBlockState());
-        Hulp.zet(level, f.at(KAMER - 1, 0, 4), hangend(Blocks.LANTERN));
         for (int v = -4; v <= 4; v++) {
             if (Math.abs(v) >= 2 && v % 2 == 0) Hulp.zet(level, f.at(KAMER, v, 3), Blocks.COBWEB.defaultBlockState());
         }
@@ -142,6 +139,17 @@ final class Gang {
     private void lamp(ServerLevel level, int u, boolean aan) {
         int h = u >= FEEST_A && u <= FEEST_B ? 3 : 2;
         Hulp.zet(level, f.at(u, 0, h), !aan ? Hulp.LUCHT : hangend(geknapt || u >= 32 ? Blocks.SOUL_LANTERN : Blocks.LANTERN));
+    }
+
+    private void lichtAan(ServerLevel level) {
+        if (geknapt) return;
+        for (int u : lampen) if (u < 32) lamp(level, u, true);
+        Hulp.zet(level, f.at(16, 4, 2), hangend(Blocks.SOUL_LANTERN));
+        Hulp.zet(level, f.at(KAMER - 1, 0, 4), hangend(Blocks.LANTERN));
+        for (int v : new int[] {-3, 3}) {
+            Hulp.zet(level, f.at(KAMER, v, 0), Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 3)
+                    .setValue(net.minecraft.world.level.block.CandleBlock.LIT, true));
+        }
     }
 
     private void alles(ServerLevel level, boolean aan) {
@@ -204,6 +212,7 @@ final class Gang {
 
     void tick(ServerLevel level, ServerPlayer p) {
         ticks++;
+        if (ticks == 3) lichtAan(level); // pas na het bouwen, anders geven ze geen licht
         double u = f.u(p.position());
         verst = Math.max(verst, u);
         if (ticks % 320 == 1) Hulp.geluid(level, p.blockPosition(), BallonMod.GANG.get(), 0.9F, 1F);
@@ -370,7 +379,7 @@ final class Gang {
                 }
                 case 362 -> {
                     Vec3 voor = p.position().add(Vec3.directionFromRotation(0F, p.getYRot()).scale(1.15));
-                    jarige.teleportTo(voor.x, p.getY() - 0.05, voor.z);
+                    jarige.teleportTo(voor.x, p.getY(), voor.z);
                     jarige.gezicht(BallonVillager.GIL);
                     Hulp.zet(level, f.at(KAMER - 1, 0, 4), hangend(Blocks.LANTERN));
                     Hulp.geluid(level, p.blockPosition(), BallonMod.SCHREEUW.get(), 2F, 1F);

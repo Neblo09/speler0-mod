@@ -55,7 +55,7 @@ public class BallonVillager extends PathfinderMob {
         v.snapTo(at.x, at.y, at.z, yRot, 0F);
         v.setYHeadRot(yRot);
         v.setYBodyRot(yRot);
-        v.entityData.set(MODUS, modus);
+        v.modus(modus);
         v.entityData.set(GEZICHT, modus == ZIT ? RUST : modus == SCHRIK ? GIL : NAAR_JOU);
         level.addFreshEntity(v);
         return v;
@@ -70,7 +70,10 @@ public class BallonVillager extends PathfinderMob {
 
     public int modus() { return entityData.get(MODUS); }
     public int gezicht() { return entityData.get(GEZICHT); }
-    void modus(int m) { entityData.set(MODUS, m); }
+    void modus(int m) {
+        entityData.set(MODUS, m);
+        if (m == SCHRIK) setNoGravity(true);
+    }
     void gezicht(int g) { entityData.set(GEZICHT, g); }
 
     @Override

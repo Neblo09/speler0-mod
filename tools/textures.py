@@ -73,7 +73,7 @@ e = new(128, 128); px(e, (255,250,235), (10,11), (13,11)); Image.fromarray(e).sa
 b = new(64, 64); balloon(b, 0, 0, 10, 12, 10); box(b, 0, 24, 2, 2, 2, (140,12,16)); rect(b, 8, 24, 4, 23, (206,204,198), 5)
 Image.fromarray(b).save(f'{OUT}/entity/ballon.png')
 # laag over de gewone villager: ogen die net niet kloppen
-s = new(64, 64); rect(s, 9, 12, 2, 2, (10,8,10), 0); rect(s, 13, 12, 2, 2, (10,8,10), 0); px(s, (235,235,235), (10,12), (13,12))
+s = new(64, 64); rect(s, 9, 13, 2, 2, (10,8,10), 0); rect(s, 13, 13, 2, 2, (10,8,10), 0); px(s, (235,235,235), (10,13), (13,13))
 Image.fromarray(s).save(f'{OUT}/entity/stalker_ogen.png')
 # blok
 k = new(16, 16)

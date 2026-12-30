@@ -70,7 +70,7 @@ jobs:
           export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null
           (timeout 1080 ./gradlew runClient -Pfoto=1 --no-configuration-cache > /tmp/out/foto.log 2>&1; touch /tmp/klaar) &
           n=0; k=0
-          while [ ! -f /tmp/klaar ]; do
+          while [ ! -f /tmp/klaar ] && ! grep -q 'ALLES KLAAR' /tmp/out/foto.log; do
             m=$(grep -c 'FOTO ' /tmp/out/foto.log || true)
             while [ "$n" -lt "$m" ]; do
               n=$((n+1)); name=$(grep 'FOTO ' /tmp/out/foto.log | sed -n "${n}p" | sed 's/.*FOTO //' | tr -d '\r')
@@ -83,6 +83,7 @@ jobs:
             fi
             sleep 0.2
           done
+          pkill -9 java || true
       - name: Resultaat naar build-ballon-foto
         if: always()
         run: |

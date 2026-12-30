@@ -141,6 +141,7 @@ final class Finale {
         }
         // iedereen weg
         for (Villager v : level.getEntitiesOfClass(Villager.class, new AABB(taart).inflate(100, 60, 100))) v.discard();
+        for (var golem : level.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class, new AABB(taart).inflate(100, 60, 100))) golem.discard();
         gasten.clear();
         List<BlockPos> cellen = new ArrayList<>();
         for (int[] b : huis.gebouwen) cellen.addAll(Hulp.binnen(level, b, false));
@@ -260,7 +261,7 @@ final class Finale {
         Hulp.draai(jager, p);
         if (gevangen > 0) {
             Vec3 voor = p.position().add(Vec3.directionFromRotation(0F, p.getYRot()).scale(1.1));
-            jager.teleportTo(voor.x, p.getY() - 0.35, voor.z);
+            jager.teleportTo(voor.x, p.getY() - 0.1, voor.z);
             if (++gevangen < 26) return;
             var type = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(FEEST);
             p.hurtServer(level, new DamageSource(type, jager), Float.MAX_VALUE);

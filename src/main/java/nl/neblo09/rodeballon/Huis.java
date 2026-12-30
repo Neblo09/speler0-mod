@@ -84,6 +84,17 @@ final class Huis {
         return "plains";
     }
 
+    /** null = dit huis heeft geen deur */
+    static Direction deurRichting(ServerLevel level, String stijl) {
+        var template = level.getStructureManager().getOrCreate(
+                Identifier.withDefaultNamespace("village/" + stijl + "/houses/" + stijl + "_small_house_1"));
+        for (Block b : new Block[] {deurVan(stijl), Blocks.OAK_DOOR, Blocks.JUNGLE_DOOR, Blocks.ACACIA_DOOR, Blocks.SPRUCE_DOOR}) {
+            var found = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), b);
+            if (!found.isEmpty()) return found.get(0).state().getValue(DoorBlock.FACING);
+        }
+        return null;
+    }
+
     private static Block deurVan(String stijl) {
         return switch (stijl) {
             case "desert" -> Blocks.JUNGLE_DOOR;
@@ -104,14 +115,7 @@ final class Huis {
         }
         var template = level.getStructureManager().getOrCreate(
                 Identifier.withDefaultNamespace("village/" + stijl + "/houses/" + stijl + "_small_house_1"));
-        Direction naarBinnen = null;
-        for (Block b : new Block[] {deurVan(stijl), Blocks.OAK_DOOR, Blocks.JUNGLE_DOOR, Blocks.ACACIA_DOOR, Blocks.SPRUCE_DOOR}) {
-            var found = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), b);
-            if (!found.isEmpty()) {
-                naarBinnen = found.get(0).state().getValue(DoorBlock.FACING);
-                break;
-            }
-        }
+        Direction naarBinnen = deurRichting(level, stijl);
         if (naarBinnen == null) {
             LogUtils.getLogger().warn("rodeballon: geen deur in huis van stijl {}", stijl);
             MISLUKT.add(key);

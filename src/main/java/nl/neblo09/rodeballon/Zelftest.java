@@ -146,8 +146,9 @@ final class Zelftest {
             if (!foto) Spel.test = p;
             Huis h = Huis.ALLE.values().iterator().next();
             Spel.huis = h;
-            Vec3 at = h.deur.vec(-9, 4, 1);
+            Vec3 at = h.deur.vec(-6.5, 1.5, 3.5);
             ga(at, Hulp.hoekNaar(at, h.deur.vec(0, 0, 0)), 8);
+            for (String st : new String[] {"plains", "desert", "savanna", "snowy", "taiga"}) log("deur " + st + "=" + Huis.deurRichting(level, st));
         });
         if (foto) { pauze(300); foto("01_huis"); doe("", () -> { ga(Spel.huis.deur.vec(-3, 0, 0), in(), 5); open(); }); pauze(40); foto("02_deur"); }
         wacht("gang gebouwd", 400, () -> Spel.huis.gangKlaar);
@@ -184,16 +185,19 @@ final class Zelftest {
             BlockPos k = Spel.dorp.kistjes.get(0);
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (Hulp.staanbaar(level, k.relative(d))) { ga(k.relative(d).getBottomCenter(), 0, 0); break; }
             kijk(Vec3.atCenterOf(k)); }); pauze(20); foto("13_kist"); }
-        doe("", () -> { BlockPos b = plein(); ga(b.getBottomCenter(), in(), 0); });
+        doe("", () -> { BlockPos b = plein(); ga(b.getBottomCenter(), in() + 180, 0); });
         if (foto) pauze(60);
         for (String naam : Eng.NAMEN) {
             doe("", () -> { p.setHealth(20); log("eng " + naam + "=" + Spel.dorp.eng.doe(naam, level, p)); });
-            if (foto && Set.of("borden", "kring", "nabij", "ballonnen", "spoor", "regen").contains(naam)) { pauze(20); foto("14_" + naam); }
+            if (foto && Set.of("borden", "kring", "nabij", "staren", "spoor", "regen").contains(naam)) { pauze(20); if (naam.equals("nabij") || naam.equals("kring")) doe("", () -> {
+                var e = naam.equals("nabij") ? level.getEntitiesOfClass(BallonVillager.class, p.getBoundingBox().inflate(20)) : level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, p.getBoundingBox().inflate(24), v -> v.isNoAi());
+                if (!e.isEmpty()) { if (e.get(0) instanceof BallonVillager v) v.kijktijd = 80; kijk(e.get(0).getEyePosition()); } }); foto("14_" + naam); }
             pauze(foto ? 40 : 110);
         }
         pauze(300);
         wacht("stalker", 3000, () -> Spel.dorp.stalker() != null && !Spel.dorp.stalker().isRemoved());
-        if (foto) { doe("", () -> { Stalker s = Spel.dorp.stalker(); BlockPos at = Hulp.rondom(p, 0, 4); if (at != null) s.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5); kijk(s.getEyePosition()); }); pauze(15); foto("15_stalker"); }
+        if (foto) { doe("", () -> { Stalker s = Spel.dorp.stalker(); BlockPos at = Hulp.rondom(p, 0, 4); if (at != null) s.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5); s.decor = true; kijk(s.getEyePosition()); }); pauze(15); foto("15_stalker"); }
+        doe("", () -> Spel.dorp.stalker().decor = false);
         doe("", () -> Spel.dorp.stalker().hurtServer(level, level.damageSources().playerAttack(p), 1));
         wacht("stalker vlucht", 200, () -> Spel.dorp.stalker() == null);
         if (foto) { pauze(10); foto("16_stalker_weg"); }
@@ -236,7 +240,7 @@ final class Zelftest {
         wacht("", 700, () -> Spel.finale.t >= Finale.SCHEUR + 100);
         if (foto) foto("23_scheur");
         wacht("jager", 900, () -> Spel.finale.jager != null);
-        if (foto) { doe("", () -> { BlockPos b = plein(); p.getAbilities().flying = false; p.onUpdateAbilities(); ga(b.getBottomCenter(), 0, 0); }); pauze(75); doe("", () -> { BlockPos at = Hulp.rondom(p, 0, 6); if (at != null) Spel.finale.jager.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5); kijk(Spel.finale.jager.getEyePosition()); }); pauze(6); foto("24_jager"); }
+        if (foto) { doe("", () -> { BlockPos b = plein(); p.setGameMode(GameType.SURVIVAL); ga(b.getBottomCenter(), 0, 0); }); pauze(75); doe("", () -> { BlockPos at = Hulp.rondom(p, 0, 6); if (at != null) Spel.finale.jager.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5); kijk(Spel.finale.jager.getEyePosition()); }); pauze(6); foto("24_jager"); }
         wacht("hij pakt je", 20 * 90, () -> !p.isAlive());
         if (foto) { pauze(20); foto("25_dood"); }
         else doe("", () -> p.setHealth(20));

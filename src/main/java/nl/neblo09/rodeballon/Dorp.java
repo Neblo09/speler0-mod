@@ -266,14 +266,17 @@ final class Dorp {
             for (int hoek : new int[] {28, -28, 42, -42, 15, -15, 65, -65, 95, -95, 130, -130, 180}) {
                 BlockPos at = Hulp.rondom(p, hoek, a);
                 if (at == null || Hulp.dak(level, at)) continue;
-                var oog = at.getBottomCenter().add(0, 1.6, 0);
-                var hit = level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), oog,
-                        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
-                if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                if (!vrij(level, p, at, 1.6) || !vrij(level, p, at, 0.5)) continue; // helemaal zichtbaar, niet achter een heuvel
                 return BallonVillager.maak(level, at.getBottomCenter(), 0, BallonVillager.KIJKER);
             }
         }
         return null;
+    }
+
+    private static boolean vrij(ServerLevel level, ServerPlayer p, BlockPos at, double hoogte) {
+        return level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), at.getBottomCenter().add(0, hoogte, 0),
+                net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p))
+                .getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     /** Boven een kistje dat je nog niet hebt stijgt af en toe een ballon op. Hoe later, hoe vaker. */
