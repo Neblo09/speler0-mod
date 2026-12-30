@@ -381,6 +381,7 @@ final class Gang {
                     Vec3 voor = p.position().add(Vec3.directionFromRotation(0F, p.getYRot()).scale(1.15));
                     jarige.teleportTo(voor.x, p.getY(), voor.z);
                     jarige.gezicht(BallonVillager.GIL);
+                    p.removeEffect(MobEffects.DARKNESS); // je moet zijn gezicht zien
                     Hulp.zet(level, f.at(KAMER - 1, 0, 4), hangend(Blocks.LANTERN));
                     Hulp.geluid(level, p.blockPosition(), BallonMod.SCHREEUW.get(), 2F, 1F);
                 }
@@ -388,6 +389,7 @@ final class Gang {
                     level.sendParticles(ParticleTypes.SQUID_INK, jarige.getX(), jarige.getY() + 1.2, jarige.getZ(), 80, 0.3, 0.7, 0.3, 0.05);
                     Hulp.geluid(level, p.blockPosition(), BallonMod.WEG.get(), 1.6F, 0.8F);
                     jarige.discard();
+                    Hulp.effect(p, MobEffects.DARKNESS, 80, 0);
                     Hulp.zet(level, f.at(KAMER - 1, 0, 4), Hulp.LUCHT);
                 }
                 case 430 -> {
