@@ -58,7 +58,7 @@ public final class PoedieMod {
                         .then(Commands.literal("doe").then(Commands.argument("wat", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Horror.NAMES, b))
                                 .executes(c -> say(c.getSource(), Horror.doNow(c.getSource().getServer(),
-                                        StringArgumentType.getString(c, "wat"), null) ? "Gedaan." : "Dat kan nu niet."))
+                                        StringArgumentType.getString(c, "wat"), null) ? "Gedaan." : "Dat kan nu niet (geen plek of niet van toepassing)."))
                                 .then(Commands.argument("speler", EntityArgument.player())
                                         .executes(c -> say(c.getSource(), Horror.doNow(c.getSource().getServer(),
                                                 StringArgumentType.getString(c, "wat"), EntityArgument.getPlayer(c, "speler"))

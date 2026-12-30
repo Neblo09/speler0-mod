@@ -11,9 +11,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,11 +39,13 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
 
 /** De tijdlijn en alles wat de wereld doet. Je bouwwerken gaan niet kapot. */
 final class Horror {
     static final String[] NAMES = {"stalk", "achter", "boom", "geluid", "torch", "glitch", "bord", "papier", "chat",
-            "dubbel", "deur", "dieren", "voetstappen", "nacht", "eigenchat", "einde"};
+            "dubbel", "deur", "dieren", "voetstappen", "nacht", "eigenchat", "klop", "scherm", "donker", "kring",
+            "graf", "dood", "muziek", "hond", "hand", "einde"};
     static final int END_MINUTE = 35;
 
     private static UUID main; // poedie: zijn skin en de persoonlijke teksten
@@ -56,6 +62,9 @@ final class Horror {
         int timer;
         int glitchTicks;
         int stareTicks;
+        int musicTicks;
+        int handTicks;
+        int handSlot;
         boolean attacked;
         ItemStack glitched;
         ServerPlayer player;
@@ -78,7 +87,11 @@ final class Horror {
     }
 
     static void stop(MinecraftServer server) {
-        states.values().forEach(Horror::unglitch);
+        states.values().forEach(s -> {
+            unglitch(s);
+            if (s.musicTicks > 0 && s.player != null) stopMusic(s.player);
+            if (s.handTicks > 0 && s.player != null) hold(s.player, s.handSlot);
+        });
         states.clear();
         main = null;
         for (ServerLevel level : server.getAllLevels()) {
@@ -118,7 +131,11 @@ final class Horror {
     static boolean doNow(MinecraftServer server, String name, ServerPlayer who) {
         if (main == null) return false;
         ServerPlayer p = who != null ? who : server.getPlayerList().getPlayer(main);
-        return p != null && run(name, p);
+        if (p == null) return false;
+        if (name.equals("stalk") || name.equals("achter")) { // testen: oud monster eerst weg
+            p.level().getEntitiesOfClass(Ding.class, p.getBoundingBox().inflate(80)).forEach(Ding::discard);
+        }
+        return run(name, p);
     }
 
     static void tick(MinecraftServer server) {
@@ -162,16 +179,22 @@ final class Horror {
                 a.getLookControl().setLookAt(p, 90F, 90F);
             }
         }
+        if (state.musicTicks > 0 && --state.musicTicks == 0) stopMusic(p);
+        if (state.handTicks > 0) {
+            state.handTicks--;
+            if (state.handTicks == 0) hold(p, state.handSlot);
+            else if (state.handTicks % 4 == 0) hold(p, p.getRandom().nextInt(9));
+        }
         if (minute >= END_MINUTE) { // op het einde krijgt iedereen zijn eigen monster
             if (!state.attacked && ticks % 20 == 0) state.attacked = run("einde", p);
             return;
         }
         if (--state.timer > 0) return;
         // hoe later, hoe vaker en hoe persoonlijker
-        String[] pool = minute < 5 ? new String[] {"geluid", "voetstappen", "torch", "boom"}
-                : minute < 13 ? new String[] {"geluid", "voetstappen", "torch", "boom", "glitch", "deur", "bord", "dieren"}
-                : minute < 23 ? new String[] {"boom", "glitch", "torch", "bord", "papier", "chat", "deur", "dieren", "nacht"}
-                : new String[] {"boom", "glitch", "bord", "papier", "chat", "dubbel", "eigenchat", "dieren", "nacht", "geluid"};
+        String[] pool = minute < 5 ? new String[] {"geluid", "voetstappen", "torch", "boom", "hond"}
+                : minute < 13 ? new String[] {"geluid", "voetstappen", "torch", "boom", "glitch", "deur", "bord", "dieren", "klop", "hond", "hand"}
+                : minute < 23 ? new String[] {"boom", "glitch", "torch", "bord", "papier", "chat", "deur", "dieren", "nacht", "klop", "scherm", "donker", "muziek", "hand"}
+                : new String[] {"boom", "glitch", "bord", "papier", "chat", "dubbel", "eigenchat", "dieren", "nacht", "geluid", "klop", "scherm", "donker", "muziek", "kring", "graf", "dood"};
         for (int i = 0; i < 10; i++) {
             String pick = pool[p.getRandom().nextInt(pool.length)];
             if (state.recent.contains(pick) && i < 8) continue;
@@ -191,7 +214,7 @@ final class Horror {
 
     /** Geluid dat alleen je vriend hoort. */
     static void sound(ServerPlayer p, SoundEvent sound, float volume, float pitch) {
-        Holder<SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound);
+        Holder<SoundEvent> holder = Holder.direct(sound);
         p.connection.send(new ClientboundSoundPacket(holder, SoundSource.AMBIENT, p.getX(), p.getY(), p.getZ(),
                 volume, pitch, p.getRandom().nextLong()));
     }
@@ -200,8 +223,11 @@ final class Horror {
         ServerLevel level = p.level();
         var random = p.getRandom();
         return switch (name) {
-            case "stalk" -> appear(p, Ding.STALK, new double[] {70, -70, 100, -100, 130, -130, 30, -30}, 30);
-            case "achter" -> appear(p, Ding.BEHIND, new double[] {180, 160, -160}, 3);
+            case "stalk" -> appear(p, Ding.STALK, new double[] {70, -70, 100, -100, 130, -130, 30, -30}, 30)
+                    || appear(p, Ding.STALK, new double[] {180, 70, -70, 30, -30, 0}, 18);
+            case "achter" -> appear(p, Ding.BEHIND, new double[] {180, 160, -160, 135, -135}, 3)
+                    || appear(p, Ding.BEHIND, new double[] {180, 150, -150, 90, -90}, 2)
+                    || appear(p, Ding.BEHIND, new double[] {180, 150, -150}, 5);
             case "einde" -> {
                 double[] front = {0, 30, -30, 90, -90, 180};
                 if (!appear(p, Ding.ATTACK, front, 9) && !appear(p, Ding.ATTACK, front, 4)) yield false;
@@ -238,18 +264,7 @@ final class Horror {
             case "glitch" -> glitch(p, state(p));
             case "bord" -> {
                 BlockPos at = Spots.around(p, random.nextInt(40) - 20, 9);
-                if (at == null || !level.getBlockState(at).isAir()) yield false;
-                level.setBlockAndUpdate(at, Blocks.OAK_SIGN.defaultBlockState()
-                        .setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION,
-                                Math.floorMod(Math.round(p.getYRot() / 22.5F) + 8, 16)));
-                if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
-                    String[] lines = text(p, "BORD", "ik zie|jou ook").split("\\|");
-                    List<Component> text = new ArrayList<>();
-                    for (int i = 0; i < 4; i++) text.add(Component.literal(i < lines.length ? lines[i].trim() : ""));
-                    sign.setText(new net.minecraft.world.level.block.entity.SignText(text, text,
-                            net.minecraft.world.item.DyeColor.BLACK, false), net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
-                }
-                yield true;
+                yield at != null && sign(p, at, text(p, "BORD", "ik zie|jou ook").split("\\|"));
             }
             case "papier" -> {
                 ItemStack paper = new ItemStack(Items.PAPER);
@@ -279,6 +294,62 @@ final class Horror {
             case "nacht" -> {
                 command(level, "time set midnight");
                 sound(p, SoundEvents.BELL_BLOCK, 1F, 0.3F);
+                yield true;
+            }
+            case "klop" -> knock(p);
+            case "scherm" -> {
+                p.connection.send(new ClientboundSetTitlesAnimationPacket(0, 30, 10));
+                p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(text(p, "SCHERM", "kijk achter je"))
+                        .withStyle(ChatFormatting.DARK_RED)));
+                sound(p, SoundEvents.WARDEN_HEARTBEAT, 2F, 0.7F);
+                yield true;
+            }
+            case "donker" -> {
+                p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 140, 0, false, false));
+                sound(p, SoundEvents.WARDEN_HEARTBEAT, 2F, 1F);
+                sound(p, SoundEvents.PLAYER_BREATH, 1F, 0.3F);
+                yield true;
+            }
+            case "kring" -> { // ineens een kring van torches om hem heen
+                boolean any = false;
+                for (int angle = 0; angle < 360; angle += 45) {
+                    BlockPos at = Spots.around(p, angle, 3.5);
+                    if (at != null && level.getBlockState(at).isAir()) {
+                        level.setBlockAndUpdate(at, Blocks.REDSTONE_TORCH.defaultBlockState());
+                        any = true;
+                    }
+                }
+                if (any) sound(p, SoundEvents.BELL_BLOCK, 1F, 0.2F);
+                yield any;
+            }
+            case "graf" -> {
+                BlockPos at = Spots.around(p, random.nextInt(40) - 20, 6);
+                if (at == null || !sign(p, at, new String[] {"hier ligt", p.getGameProfile().name(), "", "hij keek om"})) yield false;
+                level.setBlockAndUpdate(at.below(), Blocks.COARSE_DIRT.defaultBlockState());
+                yield true;
+            }
+            case "dood" -> {
+                String who = p.getGameProfile().name();
+                p.sendSystemMessage(Component.literal(who + " was slain by " + who));
+                sound(p, SoundEvents.PLAYER_DEATH, 1F, 0.5F);
+                yield true;
+            }
+            case "muziek" -> {
+                sound(p, named("music_disc.11"), 1F, 0.7F);
+                state(p).musicTicks = 20 * 12;
+                yield true;
+            }
+            case "hond" -> {
+                sound(p, named("entity.wolf.growl"), 1F, 0.6F);
+                sound(p, named("entity.wolf.whine"), 1F, 0.7F);
+                yield true;
+            }
+            case "hand" -> { // iets anders heeft zijn muiswiel vast
+                State state = state(p);
+                if (state.handTicks > 0) yield false;
+                state.handSlot = p.getInventory().getSelectedSlot();
+                state.handTicks = 40;
+                sound(p, SoundEvents.ENDERMAN_TELEPORT, 0.3F, 0.1F);
                 yield true;
             }
             default -> false;
@@ -374,6 +445,58 @@ final class Horror {
         if (state.glitched != null) state.glitched.remove(DataComponents.CUSTOM_NAME);
         state.glitched = null;
         state.glitchTicks = 0;
+    }
+
+    private static boolean sign(ServerPlayer p, BlockPos at, String[] lines) {
+        ServerLevel level = p.level();
+        if (!level.getBlockState(at).isAir()) return false;
+        level.setBlockAndUpdate(at, Blocks.OAK_SIGN.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION,
+                        Math.floorMod(Math.round(p.getYRot() / 22.5F) + 8, 16)));
+        if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
+            List<Component> text = new ArrayList<>();
+            for (int i = 0; i < 4; i++) text.add(Component.literal(i < lines.length ? lines[i].trim() : ""));
+            sign.setText(new net.minecraft.world.level.block.entity.SignText(text, text,
+                    net.minecraft.world.item.DyeColor.BLACK, false), net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
+        }
+        return true;
+    }
+
+    private static SoundEvent named(String id) {
+        return SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id));
+    }
+
+    private static void sound(ServerPlayer p, SoundEvent sound, BlockPos at, float volume, float pitch) {
+        p.connection.send(new ClientboundSoundPacket(Holder.direct(sound), SoundSource.AMBIENT,
+                at.getX() + 0.5, at.getY(), at.getZ() + 0.5, volume, pitch, p.getRandom().nextLong()));
+    }
+
+    private static void stopMusic(ServerPlayer p) {
+        p.connection.send(new ClientboundStopSoundPacket(Identifier.withDefaultNamespace("music_disc.11"), null));
+    }
+
+    private static void hold(ServerPlayer p, int slot) {
+        p.getInventory().setSelectedSlot(slot);
+        p.connection.send(new ClientboundSetHeldSlotPacket(slot));
+    }
+
+    /** Gebonk op de dichtstbijzijnde deur, anders vlak achter hem. */
+    private static boolean knock(ServerPlayer p) {
+        BlockPos home = p.blockPosition();
+        BlockPos where = null;
+        for (BlockPos d : BlockPos.betweenClosed(home.offset(-12, -2, -12), home.offset(12, 2, 12))) {
+            if (p.level().getBlockState(d).is(BlockTags.DOORS)) {
+                where = d.immutable();
+                break;
+            }
+        }
+        if (where == null) {
+            Vec3 back = p.position().subtract(Vec3.directionFromRotation(0F, p.getYRot()).scale(3));
+            where = BlockPos.containing(back);
+        }
+        sound(p, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, where, 1F, 0.6F);
+        sound(p, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, where, 0.8F, 0.5F);
+        return true;
     }
 
     private static boolean openDoor(ServerPlayer p) {

@@ -21,6 +21,7 @@ final class Texts {
             PAPIER: waarom kijk je niet achter je
             CHAT: ik hoor je ademen
             CHAT: die hoodie staat je goed
+            SCHERM: kijk achter je
             EINDE: nu ken ik je...
             """;
 
@@ -39,6 +40,11 @@ final class Texts {
             com.mojang.logging.LogUtils.getLogger().warn("poedie.txt niet leesbaar", e);
         }
         parse(content);
+        // soorten die in een ouder bestand ontbreken krijgen de standaardtekst
+        Map<String, List<String>> own = new HashMap<>(LINES);
+        LINES.clear();
+        parse(DEFAULTS);
+        LINES.putAll(own);
     }
 
     private static void parse(String content) {
