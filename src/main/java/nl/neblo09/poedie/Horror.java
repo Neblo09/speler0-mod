@@ -1,6 +1,10 @@
 package nl.neblo09.poedie;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -38,35 +42,43 @@ final class Horror {
             "dubbel", "deur", "dieren", "voetstappen", "nacht", "eigenchat", "einde"};
     static final int END_MINUTE = 35;
 
-    private static UUID victim;
+    private static UUID main; // poedie: zijn skin en de persoonlijke teksten
     private static int ticks;
-    private static int timer;
     private static int sighting;
-    private static boolean ended;
-    private static final List<String> recent = new ArrayList<>();
+    private static int turn;
     private static final double[] SIGHTINGS = {5, 13, 21, 29};
+    private static final Map<UUID, State> states = new HashMap<>();
+    private static final Set<UUID> excluded = new HashSet<>();
 
-    // glitchende cobblestone
-    private static int glitchTicks;
-    private static ItemStack glitched;
-    // dieren die staren
-    private static int stareTicks;
+    /** Wat elke speler apart heeft. */
+    private static final class State {
+        int timer;
+        int glitchTicks;
+        int stareTicks;
+        boolean attacked;
+        ItemStack glitched;
+        ServerPlayer player;
+        final List<String> recent = new ArrayList<>();
+
+        State(int timer) {
+            this.timer = timer;
+        }
+    }
 
     static void start(ServerPlayer p) {
         stop(p.level().getServer());
         Texts.load();
-        victim = p.getUUID();
+        main = p.getUUID();
         ticks = 0;
-        timer = 20 * 100;
         sighting = 0;
-        ended = false;
-        recent.clear();
+        turn = 0;
+        excluded.remove(main);
     }
 
     static void stop(MinecraftServer server) {
-        unglitch();
-        victim = null;
-        stareTicks = 0;
+        states.values().forEach(Horror::unglitch);
+        states.clear();
+        main = null;
         for (ServerLevel level : server.getAllLevels()) {
             List<Ding> found = new ArrayList<>();
             for (var e : level.getAllEntities()) if (e instanceof Ding d) found.add(d);
@@ -74,69 +86,106 @@ final class Horror {
         }
     }
 
-    static boolean skipTo(int minutes) {
-        if (victim == null) return false;
-        ticks = minutes * 1200;
-        ended = false;
-        sighting = 0;
-        while (sighting < SIGHTINGS.length && SIGHTINGS[sighting] < minutes) sighting++;
-        timer = 100;
+    /** true = deze speler doet nu niet meer mee, false = weer wel. */
+    static boolean toggle(ServerPlayer p) {
+        if (excluded.remove(p.getUUID())) return false;
+        excluded.add(p.getUUID());
+        State state = states.remove(p.getUUID());
+        if (state != null) unglitch(state);
         return true;
     }
 
-    private static ServerPlayer player(MinecraftServer server) {
-        return victim == null ? null : server.getPlayerList().getPlayer(victim);
+    static boolean skipTo(int minutes) {
+        if (main == null) return false;
+        ticks = minutes * 1200;
+        sighting = 0;
+        while (sighting < SIGHTINGS.length && SIGHTINGS[sighting] < minutes) sighting++;
+        states.values().forEach(s -> {
+            s.timer = 100;
+            s.attacked = false;
+        });
+        return true;
     }
 
-    static boolean doNow(MinecraftServer server, String name) {
-        ServerPlayer p = player(server);
+    private static State state(ServerPlayer p) {
+        State state = states.computeIfAbsent(p.getUUID(), id -> new State(20 * 100 + p.getRandom().nextInt(400)));
+        state.player = p;
+        return state;
+    }
+
+    static boolean doNow(MinecraftServer server, String name, ServerPlayer who) {
+        if (main == null) return false;
+        ServerPlayer p = who != null ? who : server.getPlayerList().getPlayer(main);
         return p != null && run(name, p);
     }
 
     static void tick(MinecraftServer server) {
-        ServerPlayer p = player(server);
-        if (p == null || !p.isAlive()) return;
+        if (main == null) return;
+        List<ServerPlayer> targets = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p.isAlive() && !p.isSpectator() && !excluded.contains(p.getUUID())) targets.add(p);
+        }
+        step(targets);
+    }
+
+    /** Eén tik van het verhaal voor alle spelers die meedoen. */
+    static void step(List<ServerPlayer> targets) {
+        if (targets.isEmpty()) return;
         try {
             ticks++;
-            if (glitchTicks > 0 && --glitchTicks == 0) unglitch();
-            if (stareTicks > 0) {
-                stareTicks--;
-                for (Animal a : p.level().getEntitiesOfClass(Animal.class, p.getBoundingBox().inflate(24))) {
-                    a.getNavigation().stop();
-                    a.getLookControl().setLookAt(p, 90F, 90F);
+            double minute = ticks / 1200.0;
+            for (ServerPlayer p : targets) each(p, state(p), minute);
+            // het monster blijft zeldzaam: per keer een glimp bij een andere speler
+            if (minute < END_MINUTE && sighting < SIGHTINGS.length && minute >= SIGHTINGS[sighting]) {
+                ServerPlayer p = targets.get(turn % targets.size());
+                for (ServerPlayer t : targets) if (sighting == 0 && t.getUUID().equals(main)) p = t;
+                if (run(sighting == 2 ? "achter" : "stalk", p)) {
+                    sighting++;
+                    turn++;
+                } else {
+                    turn++;
+                    ticks -= 100; // geen goede plek, zo nog eens
                 }
             }
-            if (ended) return;
-            double minute = ticks / 1200.0;
-            if (minute >= END_MINUTE) {
-                run("einde", p);
-                return;
-            }
-            if (sighting < SIGHTINGS.length && minute >= SIGHTINGS[sighting]) {
-                if (run(sighting == 2 ? "achter" : "stalk", p)) sighting++;
-                else ticks -= 100; // geen goede plek, zo nog eens
-                return;
-            }
-            if (--timer > 0) return;
-            // hoe later, hoe vaker en hoe persoonlijker
-            String[] pool = minute < 5 ? new String[] {"geluid", "voetstappen", "torch", "boom"}
-                    : minute < 13 ? new String[] {"geluid", "voetstappen", "torch", "boom", "glitch", "deur", "bord", "dieren"}
-                    : minute < 23 ? new String[] {"boom", "glitch", "torch", "bord", "papier", "chat", "deur", "dieren", "nacht"}
-                    : new String[] {"boom", "glitch", "bord", "papier", "chat", "dubbel", "eigenchat", "dieren", "nacht", "geluid"};
-            for (int i = 0; i < 10; i++) {
-                String pick = pool[p.getRandom().nextInt(pool.length)];
-                if (recent.contains(pick) && i < 8) continue;
-                if (!run(pick, p)) continue;
-                recent.add(pick);
-                if (recent.size() > 3) recent.remove(0);
-                break;
-            }
-            int base = minute < 5 ? 80 : minute < 13 ? 55 : minute < 23 ? 40 : 25;
-            timer = 20 * (base + p.getRandom().nextInt(30));
         } catch (RuntimeException e) { // nooit crashen tijdens de prank
             com.mojang.logging.LogUtils.getLogger().error("poedie", e);
-            timer = 200;
         }
+    }
+
+    private static void each(ServerPlayer p, State state, double minute) {
+        if (state.glitchTicks > 0 && --state.glitchTicks == 0) unglitch(state);
+        if (state.stareTicks > 0) {
+            state.stareTicks--;
+            for (Animal a : p.level().getEntitiesOfClass(Animal.class, p.getBoundingBox().inflate(24))) {
+                a.getNavigation().stop();
+                a.getLookControl().setLookAt(p, 90F, 90F);
+            }
+        }
+        if (minute >= END_MINUTE) { // op het einde krijgt iedereen zijn eigen monster
+            if (!state.attacked && ticks % 20 == 0) state.attacked = run("einde", p);
+            return;
+        }
+        if (--state.timer > 0) return;
+        // hoe later, hoe vaker en hoe persoonlijker
+        String[] pool = minute < 5 ? new String[] {"geluid", "voetstappen", "torch", "boom"}
+                : minute < 13 ? new String[] {"geluid", "voetstappen", "torch", "boom", "glitch", "deur", "bord", "dieren"}
+                : minute < 23 ? new String[] {"boom", "glitch", "torch", "bord", "papier", "chat", "deur", "dieren", "nacht"}
+                : new String[] {"boom", "glitch", "bord", "papier", "chat", "dubbel", "eigenchat", "dieren", "nacht", "geluid"};
+        for (int i = 0; i < 10; i++) {
+            String pick = pool[p.getRandom().nextInt(pool.length)];
+            if (state.recent.contains(pick) && i < 8) continue;
+            if (!run(pick, p)) continue;
+            state.recent.add(pick);
+            if (state.recent.size() > 3) state.recent.remove(0);
+            break;
+        }
+        int base = minute < 5 ? 80 : minute < 13 ? 55 : minute < 23 ? 40 : 25;
+        state.timer = 20 * (base + p.getRandom().nextInt(30));
+    }
+
+    /** Persoonlijke teksten zijn voor poedie, de rest krijgt algemene. */
+    private static String text(ServerPlayer p, String kind, String other) {
+        return p.getUUID().equals(main) ? Texts.next(kind) : other;
     }
 
     /** Geluid dat alleen je vriend hoort. */
@@ -155,11 +204,10 @@ final class Horror {
             case "einde" -> {
                 double[] front = {0, 30, -30, 90, -90, 180};
                 if (!appear(p, Ding.ATTACK, front, 9) && !appear(p, Ding.ATTACK, front, 4)) yield false;
-                ended = true;
                 command(level, "time set midnight");
                 p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0));
                 sound(p, SoundEvents.LIGHTNING_BOLT_THUNDER, 2F, 0.5F);
-                chat(p, Texts.next("EINDE"));
+                chat(p, text(p, "EINDE", "en jou ken ik nu ook, " + p.getGameProfile().name() + "..."));
                 yield true;
             }
             case "boom" -> removeTree(p);
@@ -186,7 +234,7 @@ final class Horror {
                 }
                 yield any;
             }
-            case "glitch" -> glitch(p);
+            case "glitch" -> glitch(p, state(p));
             case "bord" -> {
                 BlockPos at = Spots.around(p, random.nextInt(40) - 20, 9);
                 if (at == null || !level.getBlockState(at).isAir()) yield false;
@@ -194,7 +242,7 @@ final class Horror {
                         .setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION,
                                 Math.floorMod(Math.round(p.getYRot() / 22.5F) + 8, 16)));
                 if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
-                    String[] lines = Texts.next("BORD").split("\\|");
+                    String[] lines = text(p, "BORD", "ik zie|jou ook").split("\\|");
                     List<Component> text = new ArrayList<>();
                     for (int i = 0; i < 4; i++) text.add(Component.literal(i < lines.length ? lines[i].trim() : ""));
                     sign.setText(new net.minecraft.world.level.block.entity.SignText(text, text,
@@ -204,13 +252,13 @@ final class Horror {
             }
             case "papier" -> {
                 ItemStack paper = new ItemStack(Items.PAPER);
-                paper.set(DataComponents.CUSTOM_NAME, Component.literal(Texts.next("PAPIER")));
+                paper.set(DataComponents.CUSTOM_NAME, Component.literal(text(p, "PAPIER", "jij bent ook gezien")));
                 if (!p.getInventory().add(paper)) yield false;
                 sound(p, SoundEvents.ITEM_PICKUP, 0.3F, 0.5F);
                 yield true;
             }
             case "chat" -> {
-                chat(p, Texts.next("CHAT"));
+                chat(p, text(p, "CHAT", "dacht je dat ik alleen hem zag?"));
                 yield true;
             }
             case "eigenchat" -> { // een bericht "van hemzelf"
@@ -224,7 +272,7 @@ final class Horror {
             case "deur" -> openDoor(p);
             case "dieren" -> {
                 if (level.getEntitiesOfClass(Animal.class, p.getBoundingBox().inflate(24)).isEmpty()) yield false;
-                stareTicks = 20 * 8;
+                state(p).stareTicks = 20 * 8;
                 yield true;
             }
             case "nacht" -> {
@@ -238,14 +286,16 @@ final class Horror {
 
     private static boolean appear(ServerPlayer p, int mode, double[] angles, double distance) {
         ServerLevel level = p.level();
-        if (!level.getEntitiesOfClass(Ding.class, p.getBoundingBox().inflate(80)).isEmpty()) return false;
+        // bij de aanval mag er een monster per speler zijn
+        if (mode != Ding.ATTACK && !level.getEntitiesOfClass(Ding.class, p.getBoundingBox().inflate(80)).isEmpty()) return false;
         for (double angle : angles) {
             BlockPos at = Spots.around(p, angle, distance);
             if (at == null) continue;
             Ding ding = PoedieMod.DING.get().create(level, EntitySpawnReason.EVENT);
             if (ding == null) return false;
             ding.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
-            ding.setup(p, mode);
+            ServerPlayer skin = main == null ? null : level.getServer().getPlayerList().getPlayer(main);
+            ding.setup(p, skin == null ? p : skin, mode);
             // "van ver af" betekent dat hij je ook echt kan zien
             if (mode == Ding.STALK && !p.hasLineOfSight(ding)) continue;
             level.addFreshEntity(ding);
@@ -297,16 +347,16 @@ final class Horror {
         return false;
     }
 
-    /** Zijn cobblestone krijgt een paar seconden een onleesbare naam. Er raakt niks kwijt. */
-    private static boolean glitch(ServerPlayer p) {
-        if (glitched != null) return false;
+    /** Cobblestone krijgt een paar seconden een onleesbare naam. Er raakt niks kwijt. */
+    private static boolean glitch(ServerPlayer p, State state) {
+        if (state.glitched != null) return false;
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
             if (!stack.is(Items.COBBLESTONE) || stack.has(DataComponents.CUSTOM_NAME)) continue;
             stack.set(DataComponents.CUSTOM_NAME, Component.literal("IK ZIE JE").withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.RED));
-            glitched = stack;
-            glitchTicks = 20 * 6;
+            state.glitched = stack;
+            state.glitchTicks = 20 * 6;
             sound(p, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 0.1F);
             // als er een lege plek is, verspringt de stapel ook
             int free = inv.getFreeSlot();
@@ -319,10 +369,10 @@ final class Horror {
         return false;
     }
 
-    private static void unglitch() {
-        if (glitched != null) glitched.remove(DataComponents.CUSTOM_NAME);
-        glitched = null;
-        glitchTicks = 0;
+    private static void unglitch(State state) {
+        if (state.glitched != null) state.glitched.remove(DataComponents.CUSTOM_NAME);
+        state.glitched = null;
+        state.glitchTicks = 0;
     }
 
     private static boolean openDoor(ServerPlayer p) {

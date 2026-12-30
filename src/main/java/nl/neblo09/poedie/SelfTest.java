@@ -39,6 +39,27 @@ final class SelfTest {
                         }
                     }
                     Horror.stop(server);
+                    // twee spelers, het hele verhaal in een keer doorspoelen
+                    var profile2 = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "zelftest2");
+                    var second = new ServerPlayer(server, level, profile2, ClientInformation.createDefault());
+                    new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), second,
+                            CommonListenerCookie.createInitial(profile2, false));
+                    second.snapTo(20.5, -60, 20.5, 0F, 0F);
+                    Horror.start(fake);
+                    for (int i = 0; i < 36 * 1200; i++) Horror.step(java.util.List.of(fake, second));
+                    StringBuilder two = new StringBuilder();
+                    for (Ding d : level.getEntitiesOfClass(Ding.class, fake.getBoundingBox().inflate(120))) {
+                        two.append(d.targetName()).append("/skin=").append(d.victimName()).append(' ');
+                    }
+                    for (ServerPlayer p : java.util.List.of(fake, second)) {
+                        int papers = 0;
+                        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                            if (p.getInventory().getItem(i).is(net.minecraft.world.item.Items.PAPER)) papers++;
+                        }
+                        two.append(p.getGameProfile().name()).append(":papier=").append(papers).append(' ');
+                    }
+                    com.mojang.logging.LogUtils.getLogger().info("ZELFTEST2 {}", two);
+                    Horror.stop(server);
                     com.mojang.logging.LogUtils.getLogger().info("ZELFTEST {}", out);
                     return 1;
                 }));

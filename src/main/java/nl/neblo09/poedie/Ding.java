@@ -19,7 +19,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Het monster. Het draagt de (vervormde) skin van de speler die hij achtervolgt. */
+/** Het monster. Het draagt de (vervormde) skin van poedie en jaagt op één speler. */
 public class Ding extends PathfinderMob {
     private static final EntityDataAccessor<String> VICTIM = SynchedEntityData.defineId(Ding.class, EntityDataSerializers.STRING);
     static final int STALK = 0, BEHIND = 1, ATTACK = 2;
@@ -28,6 +28,7 @@ public class Ding extends PathfinderMob {
     private int age;
     private int seen;
     private int caught;
+    private String target = "";
 
     public Ding(EntityType<? extends Ding> type, Level level) {
         super(type, level);
@@ -55,8 +56,13 @@ public class Ding extends PathfinderMob {
         return entityData.get(VICTIM);
     }
 
-    void setup(ServerPlayer victim, int newMode) {
-        entityData.set(VICTIM, victim.getGameProfile().name());
+    String targetName() {
+        return target;
+    }
+
+    void setup(ServerPlayer hunted, ServerPlayer skin, int newMode) {
+        target = hunted.getGameProfile().name();
+        entityData.set(VICTIM, skin.getGameProfile().name());
         mode = newMode;
     }
 
@@ -75,7 +81,7 @@ public class Ding extends PathfinderMob {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
-        ServerPlayer p = level.getServer().getPlayerList().getPlayer(victimName());
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(target);
         if (p == null || p.level() != level) {
             discard();
             return;
@@ -88,7 +94,8 @@ public class Ding extends PathfinderMob {
         getLookControl().setLookAt(p, 60F, 60F);
         double dist = distanceTo(p);
         if (mode != ATTACK) {
-            if (isSeenBy(p)) seen++;
+            // wie er ook kijkt, hij verdwijnt
+            if (isSeenBy(p) || level.players().stream().anyMatch(o -> !o.isSpectator() && isSeenBy(o))) seen++;
             // recht aankijken, te dichtbij komen of te lang blijven = weg
             if (seen > (mode == BEHIND ? 2 : 8) || dist < (mode == BEHIND ? 1.2 : 14) || age > 20 * 45) vanish();
             return;

@@ -41,7 +41,7 @@ public final class PoedieMod {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("start").then(Commands.argument("speler", EntityArgument.player()).executes(c -> {
                             Horror.start(EntityArgument.getPlayer(c, "speler"));
-                            return say(c.getSource(), "Gestart. Het monster komt voor het eerst op minuut 5.");
+                            return say(c.getSource(), "Gestart voor alle spelers. Het monster komt voor het eerst op minuut 5.");
                         })))
                         .then(Commands.literal("stop").executes(c -> {
                             Horror.stop(c.getSource().getServer());
@@ -51,12 +51,18 @@ public final class PoedieMod {
                             boolean ok = Horror.skipTo(IntegerArgumentType.getInteger(c, "minuten"));
                             return say(c.getSource(), ok ? "Tijd aangepast." : "Start eerst met /poedie start <naam>.");
                         })))
+                        .then(Commands.literal("niet").then(Commands.argument("speler", EntityArgument.player()).executes(c -> {
+                            boolean out = Horror.toggle(EntityArgument.getPlayer(c, "speler"));
+                            return say(c.getSource(), out ? "Die speler doet niet meer mee." : "Die speler doet weer mee.");
+                        })))
                         .then(Commands.literal("doe").then(Commands.argument("wat", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Horror.NAMES, b))
-                                .executes(c -> {
-                                    boolean ok = Horror.doNow(c.getSource().getServer(), StringArgumentType.getString(c, "wat"));
-                                    return say(c.getSource(), ok ? "Gedaan." : "Dat kan nu niet.");
-                                }))));
+                                .executes(c -> say(c.getSource(), Horror.doNow(c.getSource().getServer(),
+                                        StringArgumentType.getString(c, "wat"), null) ? "Gedaan." : "Dat kan nu niet."))
+                                .then(Commands.argument("speler", EntityArgument.player())
+                                        .executes(c -> say(c.getSource(), Horror.doNow(c.getSource().getServer(),
+                                                StringArgumentType.getString(c, "wat"), EntityArgument.getPlayer(c, "speler"))
+                                                ? "Gedaan." : "Dat kan nu niet.")))))));
         RegisterCommandsEvent.BUS.addListener(commands);
         SelfTest.register();
     }
