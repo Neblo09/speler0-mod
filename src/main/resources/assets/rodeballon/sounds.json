@@ -1,0 +1,11 @@
+{
+  "knal": {"subtitle": "sub.rodeballon.knal", "sounds": ["rodeballon:knal"]},
+  "liedje": {"subtitle": "sub.rodeballon.liedje", "sounds": [{"name": "rodeballon:liedje", "stream": true}]},
+  "liedje_ver": {"subtitle": "sub.rodeballon.liedje", "sounds": ["rodeballon:liedje_ver"]},
+  "gang": {"sounds": [{"name": "rodeballon:gang", "stream": true}]},
+  "schreeuw": {"subtitle": "sub.rodeballon.schreeuw", "sounds": ["rodeballon:schreeuw"]},
+  "snik": {"subtitle": "sub.rodeballon.snik", "sounds": ["rodeballon:snik"]},
+  "giechel": {"subtitle": "sub.rodeballon.giechel", "sounds": ["rodeballon:giechel"]},
+  "scheur": {"subtitle": "sub.rodeballon.scheur", "sounds": ["rodeballon:scheur"]},
+  "weg": {"subtitle": "sub.rodeballon.weg", "sounds": ["rodeballon:weg"]}
+}

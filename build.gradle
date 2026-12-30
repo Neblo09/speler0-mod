@@ -29,7 +29,12 @@ minecraft {
             systemProperty 'forge.enabledGameTestNamespaces', 'rodeballon'
         }
 
-        register('client')
+        register('client') {
+            if (providers.gradleProperty('foto').isPresent()) {
+                systemProperty 'rodeballon.test', 'foto'
+                args '--quickPlaySingleplayer', 'world', '--width', '1280', '--height', '720'
+            }
+        }
 
         register('server') {
             args '--nogui'

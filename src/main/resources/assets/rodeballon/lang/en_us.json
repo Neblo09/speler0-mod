@@ -1,0 +1,16 @@
+{
+ "block.rodeballon.rode_ballon": "Rode ballon",
+ "item.rodeballon.rode_ballon": "Rode ballon",
+ "entity.rodeballon.ballon_villager": "De jarige",
+ "entity.rodeballon.ballon": "Rode ballon",
+ "entity.rodeballon.stalker": "Villager",
+ "sub.rodeballon.knal": "Ballon knapt",
+ "sub.rodeballon.liedje": "Een verjaardagsliedje",
+ "sub.rodeballon.schreeuw": "Geschreeuw",
+ "sub.rodeballon.snik": "Iemand huilt zachtjes",
+ "sub.rodeballon.giechel": "Gegiechel",
+ "sub.rodeballon.scheur": "De grond scheurt",
+ "sub.rodeballon.weg": "Iets verdwijnt",
+ "death.attack.rodeballon.feest": "%1$s was de laatste gast",
+ "death.attack.rodeballon.feest.player": "%1$s was de laatste gast"
+}

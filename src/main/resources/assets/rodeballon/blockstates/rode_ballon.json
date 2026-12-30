@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "los=false": {
+   "model": "rodeballon:block/rode_ballon"
+  },
+  "los=true": {
+   "model": "rodeballon:block/rode_ballon_los"
+  }
+ }
+}
