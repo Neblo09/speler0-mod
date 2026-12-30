@@ -139,7 +139,7 @@ final class Dorp {
             BlockPos k = kistjes.get(i);
             if (level.getChunkSource().getChunkNow(k.getX() >> 4, k.getZ() >> 4) == null) continue;
             if (level.getBlockEntity(k) instanceof ChestBlockEntity c) {
-                if (c.getEntitiesWithContainerOpen().isEmpty()) continue;
+                if (ChestBlockEntity.getOpenCount(level, k) < 1) continue;
                 c.setItem(13, ding(gevonden));
             } else { // kapotgeslagen
                 Block.popResource(level, k, ding(gevonden));
@@ -201,7 +201,7 @@ final class Dorp {
     void tick(ServerLevel level, ServerPlayer p) {
         eng.tick(level, p);
         if (!p.isAlive()) return;
-        if (Spel.ticks % 5 == 0) kistjesKijken(level, p);
+        if (Spel.ticks % 2 == 0) kistjesKijken(level, p);
         if (gevonden >= 3 && Spel.ticks % 10 == 0) {
             BlockPos taart = feest(level, p.blockPosition());
             if (taart != null) {

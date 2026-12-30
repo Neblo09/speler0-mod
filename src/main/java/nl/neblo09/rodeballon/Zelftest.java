@@ -78,7 +78,7 @@ final class Zelftest {
 
     private static void ga(Vec3 at, float yaw, float pitch) {
         if (SOORT.equals("foto")) p.teleportTo(level, at.x, at.y, at.z, Set.of(), yaw, pitch, true);
-        else p.snapTo(at.x, at.y, at.z, yaw, pitch);
+        else { p.snapTo(at.x, at.y, at.z, yaw, pitch); p.setYHeadRot(yaw); }
     }
 
     private static void kijk(Vec3 naar) {
