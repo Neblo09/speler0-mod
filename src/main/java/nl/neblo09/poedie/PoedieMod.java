@@ -62,7 +62,7 @@ public final class PoedieMod {
                                 .then(Commands.argument("speler", EntityArgument.player())
                                         .executes(c -> say(c.getSource(), Horror.doNow(c.getSource().getServer(),
                                                 StringArgumentType.getString(c, "wat"), EntityArgument.getPlayer(c, "speler"))
-                                                ? "Gedaan." : "Dat kan nu niet.")))))));
+                                                ? "Gedaan." : "Dat kan nu niet."))))));
         RegisterCommandsEvent.BUS.addListener(commands);
         SelfTest.register();
     }
