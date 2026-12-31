@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[61,)"
+license="All Rights Reserved"
+[[mods]]
+modId="escaperoom"
+version="1.0.0"
+displayName="Bedrock Escape Room"
+authors="Neblo09"
+description='''Stap op een stone pressure plate. Je hebt 3 minuten.'''
+[[dependencies.escaperoom]]
+    modId="forge"
+    mandatory=true
+    versionRange="[61,)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.escaperoom]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.11,1.22)"
+    ordering="NONE"
+    side="BOTH"
