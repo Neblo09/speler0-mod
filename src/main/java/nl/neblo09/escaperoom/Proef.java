@@ -219,7 +219,10 @@ final class Proef {
             pauze(44);
             foto("14_lost_op");
             controle("potje 1");
+            doe(() -> { int n = ProefClient.anders(eerst); log("bij de speler anders=" + n); eis("speler ziet oude wereld", n < 5); });
             foto("15_wereld_terug");
+            pauze(200);
+            foto("15b_later");
             // potje 2: te laat
             begin();
             wacht("speelt 2", 200, () -> Spel.fase == Spel.SPELEN);
