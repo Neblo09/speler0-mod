@@ -499,6 +499,8 @@ final class Spel {
             commando("kill @e[type=text_display,tag=escaperoom]");
             for (int x = -1; x <= 1; x++) for (int y = 0; y < 3; y++) zet(new BlockPos(x, y, Bouwplan.DEUR1), Bouwplan.BEDROCK);
             for (ServerPlayer p : spelers()) naar(p, 0, 0, 0);
+            // eerst alle lava weg, anders vliegen de bomen die terugkomen in brand
+            for (BlockPos c : plan.cellen.keySet()) if (l.getBlockState(w(c)).is(Blocks.LAVA)) zet(c, Bouwplan.LUCHT);
         });
         int t = wacht + 14;
         for (int y = Bouwplan.BOVEN; y >= Bouwplan.ONDER; y--) {

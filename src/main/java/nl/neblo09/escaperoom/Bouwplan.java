@@ -88,6 +88,8 @@ final class Bouwplan {
             vul(1, -1, z, 2, -1, z + 1, "light_blue_stained_glass");
             vul(-2, 5, z, -1, 5, z + 1, linksVeilig[i] ? "lime_concrete" : "red_concrete");
             vul(1, 5, z, 2, 5, z + 1, linksVeilig[i] ? "red_concrete" : "lime_concrete");
+            zet(0, 5, z, "sea_lantern"); // licht op de kleuren ernaast
+            zet(0, 5, z + 1, "sea_lantern");
         }
         for (int x : new int[] {-5, 5}) for (int z : new int[] {7, 21}) zet(x, 2, z, "sea_lantern");
     }
