@@ -33,6 +33,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SpreadingSnowyDirtBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -60,6 +61,7 @@ final class Spel {
     static final int[] teller = new int[3];
     private static int klok, inKamer;
     private static final boolean[] ingedrukt = new boolean[4], kapot = new boolean[Bouwplan.RIJEN];
+    private static final List<BlockPos> gras = new ArrayList<>();
     private static final List<Taak> taken = new ArrayList<>();
     private static final Set<UUID> opPlaat = new HashSet<>();
     private static final Map<UUID, Integer> herstelSpelers = new HashMap<>();
@@ -211,9 +213,18 @@ final class Spel {
         Arrays.fill(ingedrukt, false);
         Arrays.fill(kapot, false);
         oud = new Opslag();
+        gras.clear();
         oud.plaat = plaat;
         oud.wereld = Opslag.naam(l);
         for (BlockPos c : plan.cellen.keySet()) oud.neemOp(l, w(c));
+        // gras onder de vloer sterft af zonder licht; ook dat komt straks terug
+        for (BlockPos c : plan.cellen.keySet()) {
+            BlockPos onder = w(c.below());
+            if (!plan.cellen.containsKey(c.below()) && l.getBlockState(onder).getBlock() instanceof SpreadingSnowyDirtBlock) {
+                oud.neemOp(l, onder);
+                gras.add(onder);
+            }
+        }
 
         AABB doos = AABB.encapsulatingFullBlocks(w(-Bouwplan.X, Bouwplan.ONDER, Bouwplan.Z0), w(Bouwplan.X, Bouwplan.BOVEN, Bouwplan.Z1));
         balk = new ServerBossEvent(Component.literal(""), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
@@ -406,7 +417,7 @@ final class Spel {
         commando("kill @e[type=text_display,tag=escaperoom_" + i + "]");
         Vec3 at = Vec3.atBottomCenterOf(w(Bouwplan.TEL_X[i], 2, Bouwplan.DEUR3 - 1)).add(Vec3.atLowerCornerOf(voor.getUnitVec3i()).scale(0.45));
         commando(String.format(java.util.Locale.ROOT, "summon text_display %.3f %.3f %.3f {Tags:[\"escaperoom\",\"escaperoom_%d\"],Rotation:[%.1ff,0f],"
-                        + "brightness:{sky:15,block:15},background:0,transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.7f,1.7f,1.7f]},"
+                        + "brightness:{sky:15,block:15},background:0,transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.4f,1.4f,1.4f]},"
                         + "text:[{text:\"%s\\n\",color:\"%s\",bold:true},{text:\"%d\",color:\"green\",bold:true}]}",
                 at.x, at.y, at.z, i, voor.getOpposite().toYRot(), TELNAAM[i], TELKLEUR[i], teller[i]));
     }
@@ -507,7 +518,10 @@ final class Spel {
             na(t - 14 + i * 5, () -> commando("summon firework_rocket " + b.getX() + " " + b.getY() + " " + b.getZ() + " {LifeTime:22,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,"
                     + "components:{\"minecraft:fireworks\":{flight_duration:1,explosions:[{shape:\"large_ball\",colors:[I;65280,16766720],has_twinkle:true}]}}}}"));
         }
-        na(t + 20, Spel::klaar);
+        na(t + 20, () -> {
+            for (BlockPos b : gras) if (l.getBlockState(b).is(Blocks.DIRT)) oud.zetTerug(l, b);
+            klaar();
+        });
     }
 
     private static void klaar() {

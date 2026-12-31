@@ -71,7 +71,7 @@ final class Bouwplan {
             zet(h[0], 0, h[1], k + "_concrete");
             zet(h[0], 1, h[1], k + "_candle[candles=" + (i + 1) + ",lit=true]");
         }
-        for (int x : new int[] {-2, 2}) for (int z : new int[] {-2, 2}) zet(x, 5, z, "sea_lantern");
+        for (int x : new int[] {-3, 0, 3}) for (int z : new int[] {-3, 0, 3}) zet(x, 5, z, "sea_lantern");
     }
 
     static int rijZ(int rij) { return DEUR1 + 4 + rij * 3; }
@@ -86,8 +86,8 @@ final class Bouwplan {
             int z = rijZ(i);
             vul(-2, -1, z, -1, -1, z + 1, "light_blue_stained_glass");
             vul(1, -1, z, 2, -1, z + 1, "light_blue_stained_glass");
-            vul(-2, 5, z, -1, 5, z + 1, linksVeilig[i] ? "verdant_froglight" : "red_concrete");
-            vul(1, 5, z, 2, 5, z + 1, linksVeilig[i] ? "red_concrete" : "verdant_froglight");
+            vul(-2, 5, z, -1, 5, z + 1, linksVeilig[i] ? "lime_concrete" : "red_concrete");
+            vul(1, 5, z, 2, 5, z + 1, linksVeilig[i] ? "red_concrete" : "lime_concrete");
         }
         for (int x : new int[] {-5, 5}) for (int z : new int[] {7, 21}) zet(x, 2, z, "sea_lantern");
     }
@@ -108,7 +108,8 @@ final class Bouwplan {
         for (int i = 0; i < aantal[1]; i++, v++) zet(vloer.get(v)[0], vloer.get(v)[1], vloer.get(v)[2], "jack_o_lantern[facing={achter}]");
         for (int i = 0; i < aantal[2]; i++) zet(muur.get(i)[0], muur.get(i)[1], muur.get(i)[2], "diamond_block");
         for (int x : TEL_X) zet(x, 1, DEUR3 - 1, KNOP);
-        for (int x : new int[] {-2, 2}) for (int z : new int[] {26, 30}) zet(x, 5, z, "sea_lantern");
+        for (int x : new int[] {-3, 0, 3}) for (int z : new int[] {26, 30}) zet(x, 5, z, "sea_lantern");
+        for (int x : new int[] {-2, 2}) zet(x, 4, DEUR3, "sea_lantern");
     }
 
     /** Kamer 4: omhoog springen terwijl de lava stijgt. */

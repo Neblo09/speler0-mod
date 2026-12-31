@@ -103,6 +103,12 @@ final class Proef {
         pauze(26); // knop springt terug
     }
 
+    private static void boven() {
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        ga(Vec3.atBottomCenterOf(o.offset(9, 24, 12)), Vec3.atCenterOf(o.offset(0, 0, -12)));
+    }
+
     private static void begin() {
         doe(() -> { p.setGameMode(GameType.SURVIVAL); ga(Vec3.atBottomCenterOf(o), Vec3.atCenterOf(o.offset(0, 1, -10))); });
         wacht("plaat start de bouw", 60, () -> Spel.fase == Spel.BOUWEN);
@@ -125,7 +131,7 @@ final class Proef {
         });
         pauze(40);
         doe(() -> eis(naam + " begint niet vanzelf opnieuw", Spel.fase == Spel.UIT));
-        doe(() -> { p.setGameMode(GameType.CREATIVE); ga(Vec3.atBottomCenterOf(o.offset(0, 0, 8)).add(0, 3, 0), Vec3.atCenterOf(o)); });
+        doe(() -> { p.setGameMode(GameType.CREATIVE); boven(); });
         pauze(10);
     }
 
@@ -142,7 +148,7 @@ final class Proef {
             kist = o.offset(2, 0, -9);
             l.setBlock(kist, Blocks.CHEST.defaultBlockState(), 3);
             ((ChestBlockEntity) l.getBlockEntity(kist)).setItem(4, new ItemStack(Items.DIAMOND, 7));
-            ga(Vec3.atBottomCenterOf(o.offset(0, 0, 5)), Vec3.atCenterOf(o));
+            boven();
         });
         pauze(200);
         doe(() -> { for (BlockPos b : BlockPos.betweenClosed(o.offset(-7, -8, -45), o.offset(7, 19, 7))) eerst.put(b.immutable(), l.getBlockState(b)); });
@@ -196,8 +202,9 @@ final class Proef {
             wacht("deur 3 open", 60, () -> Spel.kamer == 4 && l.getBlockState(Spel.w(0, 0, 33)).isAir());
             ga(0, 0, 35, 0, 9, 40);
             foto("10_lavakamer");
-            wacht("lava stijgt en pakt je", 200, () -> Spel.lavaHoogte >= 0);
-            wacht("terug na lava", 100, () -> Spel.lavaHoogte < 0 && Spel.lokaal(p.position()).z < 35);
+            ga(0, 0, 38, 0, 9, 40);
+            wacht("lava pakt je", 200, () -> Spel.lokaal(p.position()).z < 35);
+            doe(() -> eis("lava weer weg", l.getBlockState(Spel.w(0, 0, 38)).isAir()));
             for (int i = 0; i < Bouwplan.SPRONGEN.length; i++) {
                 int n = i;
                 doe(() -> { int[] q = Bouwplan.SPRONGEN[n]; ga(plek((q[0] + q[2]) / 2.0, n + 1, (q[1] + q[3]) / 2.0 - (n == 11 ? 0.45 : 0)), plek(0, n + 1.5, 42)); });
@@ -232,6 +239,24 @@ final class Proef {
             wacht("speelt 4", 200, () -> Spel.fase == Spel.SPELEN);
             doe(() -> { Spel.serverStart(s); Spel.erbij(p); });
             controle("potje 4 (crash)");
+            // potje 5: andere windrichting
+            doe(() -> { p.setGameMode(GameType.SURVIVAL); ga(Vec3.atBottomCenterOf(o), Vec3.atCenterOf(o.offset(10, 1, 0))); });
+            wacht("speelt 5", 200, () -> Spel.fase == Spel.SPELEN);
+            doe(() -> eis("kijkt oost", Spel.voor == Direction.EAST));
+            doe(() -> {
+                Deque<Stap> r5 = new ArrayDeque<>(plan);
+                plan.clear();
+                plan.add(r5.poll());
+                for (int i = 0; i < 4; i++) druk(Bouwplan.KNOP_X[Spel.plan.volgorde.get(i)], 4);
+                wacht("oost deur 1 open", 60, () -> Spel.kamer == 2 && l.getBlockState(Spel.w(0, 0, 5)).isAir());
+                ga(0, 0, 21, 0, 1.5, 30);
+                wacht("oost deur 2 open", 60, () -> Spel.kamer == 3 && l.getBlockState(Spel.w(0, 0, 23)).isAir());
+                ga(0, 0, 30, 0, 2, 33);
+                foto("18_oost_tellen");
+                doe(() -> Spel.meteenStoppen());
+                plan.addAll(r5);
+            });
+            controle("potje 5");
             doe(() -> log("ALLES KLAAR fouten=" + fouten));
             rest.poll();
             plan.addAll(rest);
