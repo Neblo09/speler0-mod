@@ -20,9 +20,12 @@ jobs:
         with:
           path: |
             ~/.gradle/caches/minecraftforge
+            ~/.gradle/caches/modules-2
             .gradle/mavenizer
-          key: forge-${{ github.run_id }}-${{ github.job }}
-          restore-keys: forge-
+          key: forgem-${{ github.run_id }}-${{ github.job }}
+          restore-keys: |
+            forgem-
+            forge-
       - name: Bouwen
         run: |
           mkdir -p /tmp/out
@@ -37,8 +40,9 @@ jobs:
         with:
           path: |
             ~/.gradle/caches/minecraftforge
+            ~/.gradle/caches/modules-2
             .gradle/mavenizer
-          key: forge-${{ github.run_id }}-${{ github.job }}
+          key: forgem-${{ github.run_id }}-${{ github.job }}
       - name: Basis bouwen op een echte Forge-server
         run: |
           test -f /tmp/out/FAILED && exit 0
@@ -71,9 +75,12 @@ jobs:
         with:
           path: |
             ~/.gradle/caches/minecraftforge
+            ~/.gradle/caches/modules-2
             .gradle/mavenizer
-          key: forge-${{ github.run_id }}-${{ github.job }}
-          restore-keys: forge-
+          key: forgem-${{ github.run_id }}-${{ github.job }}
+          restore-keys: |
+            forgem-
+            forge-
       - name: Bouwen
         run: |
           mkdir -p /tmp/out
@@ -88,8 +95,9 @@ jobs:
         with:
           path: |
             ~/.gradle/caches/minecraftforge
+            ~/.gradle/caches/modules-2
             .gradle/mavenizer
-          key: forge-${{ github.run_id }}-${{ github.job }}
+          key: forgem-${{ github.run_id }}-${{ github.job }}
       - name: Wereld maken
         run: |
           test -f /tmp/out/FAILED && exit 0
