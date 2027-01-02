@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[61,)"
+license="All Rights Reserved"
+[[mods]]
+modId="huizeneter"
+version="1.0.0"
+displayName="De Huizeneter"
+authors="Neblo09"
+description='''Er leeft iets in een huizeneter.'''
+[[dependencies.huizeneter]]
+    modId="forge"
+    mandatory=true
+    versionRange="[61,)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.huizeneter]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.11,1.22)"
+    ordering="NONE"
+    side="BOTH"

@@ -1,0 +1,5 @@
+net.minecraft.world.entity.Display
+net.minecraft.world.entity.Display$BlockDisplay
+net.minecraft.client.renderer.fog.FogRenderer
+net.minecraft.client.Camera
+net.minecraftforge.client.ForgeHooksClient

@@ -1,0 +1,35 @@
+name: info
+on:
+  push:
+    branches: [huizeneter]
+permissions:
+  contents: write
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          mkdir -p /tmp/out
+          for i in $(seq 1 20); do ./gradlew build --no-configuration-cache > /tmp/out/build.log 2>&1 && break; grep -q 'error:' /tmp/out/build.log && break; sleep 8; done
+          CP=""
+          for j in $(find ~/.gradle .gradle build -name '*.jar' -size +100k 2>/dev/null); do
+            if unzip -l $j 2>/dev/null | grep -qE 'net/minecraft/world/entity/Display.class|net/minecraftforge/client/event/ViewportEvent.class|net/minecraftforge/event/ServerChatEvent.class'; then CP="$CP:$j"; fi
+          done
+          echo "$CP" > /tmp/out/cp.txt
+          while read c; do echo "### $c"; javap -protected -cp "$CP" "$c" 2>&1; done < tools/klassen.txt > /tmp/out/api.txt
+          while read c; do echo "### $c"; javap -private -cp "$CP" "$c" 2>&1; done < tools/klassen_prive.txt > /tmp/out/prive.txt
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.gradle/caches/minecraftforge
+            .gradle/mavenizer
+          key: forge-${{ github.run_id }}-${{ github.job }}
+      - run: |
+          cd /tmp/out && git init -q -b build-huizeneter && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm info && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" build-huizeneter
