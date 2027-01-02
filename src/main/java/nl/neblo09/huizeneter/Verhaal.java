@@ -240,7 +240,7 @@ final class Verhaal {
             case STAPPEN, HAND, SPOOR, BINNEN -> 7500;
             case VELD -> 11400;
             case GROT, EETZAAL, GEZIEN -> 12600;
-            default -> 13150;
+            default -> 12950;
         };
         long nu = l.getDayTime() % 24000;
         if (Math.abs(wil - nu) > 8) l.setDayTime(nu + Math.clamp(wil - nu, -400, fase >= GROT ? 200 : 60));
@@ -633,6 +633,7 @@ final class Verhaal {
                 default -> Hulp.klank(l, Route.PUNT.get("mond"), HuizeneterMod.ADEM.get(), 7F, 0.6F);
             }
         }
+        if (a > Route.mond - 60 && eens("licht")) Route.lichtAan(l);
         if (a > Route.mond - 34 && eens("grotadem")) {
             Hulp.klank(l, Route.PUNT.get("mond"), HuizeneterMod.ADEM.get(), 6F, 0.55F);
             Vec3 m = Route.PUNT.get("mond");
@@ -651,7 +652,7 @@ final class Verhaal {
         eter = Eter.maak(l, z, Route.d.toYRot() + 62, Eter.EET); // half met zijn rug naar je toe
         Huis h = Huis.soorten(l).get((int) Math.floorMod(l.getSeed(), 9)).hap(1, new Random(1));
         Map<BlockPos, BlockState> w = new HashMap<>();
-        Vec3 v = eter.voor(8.5).add(0, 6.5, 0);
+        Vec3 v = eter.voor(8).add(0, 8.5, 0);
         BlockPos b = BlockPos.containing(v);
         for (var e : h.b.entrySet()) w.put(e.getKey().offset(b.getX() - h.w / 2, b.getY(), b.getZ() - h.d / 2), e.getValue());
         drager = Drager.maak(l, v, w, 10);
@@ -667,6 +668,7 @@ final class Verhaal {
     private static void grot(ServerLevel l, ServerPlayer p) {
         double s = Route.a(p.position()) - Route.mond;
         if (t % 300 == 20) Hulp.klank(l, p.position(), HuizeneterMod.DREUN.get(), 0.9F, 0.9F);
+        if (eens("licht2")) Route.lichtAan(l);
         if (s > 12 && eens("g1")) {
             Hulp.klank(l, Route.inGrot(60, 0), HuizeneterMod.ADEM.get(), 5F, 0.6F);
             for (int i = 0; i < 20; i++) {
@@ -741,7 +743,7 @@ final class Verhaal {
             eet(l, 16);
         }
         if (s > 57 && eens("g4")) {
-            Hulp.effect(p, MobEffects.DARKNESS, 110, 0);
+            Hulp.effect(p, MobEffects.DARKNESS, 60, 0);
             for (int i = 0; i < 6; i++) straks(i * 22, () -> Hulp.klank(l, p.position(), HuizeneterMod.HART.get(), 1.4F, 1F));
             Hulp.klank(l, p.position().add(Vec3.directionFromRotation(0, p.getYRot() + 180).scale(4)), HuizeneterMod.ADEM.get(), 1.4F, 1F);
         }
@@ -798,7 +800,7 @@ final class Verhaal {
             List<Vec3> r = new ArrayList<>(Route.vlucht());
             Vec3 e = Route.PUNT.get("uitgang");
             for (int i = 1; i < 9; i++) r.add(Route.opGrond(l, Route.mond + 158 + i * 12, 30 - i * 2));
-            eter.loop(1.75, false, r);
+            eter.loop(1.5, false, r);
             if (drager != null) {
                 Drager v = drager;
                 drager = null;

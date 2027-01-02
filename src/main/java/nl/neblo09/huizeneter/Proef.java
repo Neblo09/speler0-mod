@@ -82,6 +82,7 @@ final class Proef {
             // is de grot overal begaanbaar?
             int dicht = 0;
             for (var k : Route.grot()) for (int y = 1; y < 12; y++) if (!l.getBlockState(new BlockPos(Route.x(k.a(), k.b()), (int) k.y() + y, Route.z(k.a(), k.b()))).getCollisionShape(l, BlockPos.ZERO).isEmpty()) { dicht++; break; }
+            log("licht in de grot, blok=" + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(Route.inGrot(40, 0))) + "/" + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(pt("zaal"))));
             log("grot dicht op " + dicht + " van " + Route.grot().size());
             java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> w = new java.util.HashMap<>(); // zwevende blokken werken ook op een gewone server?
             for (int i = 0; i < 9; i++) w.put(new BlockPos(i, 200, 0), Blocks.STONE.defaultBlockState());
@@ -159,6 +160,7 @@ final class Proef {
         fase("grot", Verhaal.GROT, 40);
         pauze(60);
         foto("16_grot");
+        doe(() -> log("licht=" + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(Route.inGrot(40, 0))) + "/" + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(pt("zaal")))));
         doe(() -> ga(Route.inGrot(30, 1), Route.inGrot(41, 1).add(0, 2, 0)));
         pauze(33);
         flits("17_gegrepen");
@@ -234,7 +236,7 @@ final class Proef {
         flits("32_opgetild");
         pauze(14);
         // eraf springen
-        doe(() -> { Vec3 w = Verhaal.drager.position().subtract(Verhaal.eter.position()).multiply(1, 0, 1).normalize(); Vec3 q = Verhaal.drager.position().add(w.scale(17)); ga(new Vec3(q.x, Blokken.grond(l, (int) q.x, (int) q.z) + 1, q.z), Verhaal.eter.position().add(0, 13, 0)); });
+        doe(() -> { Vec3 w = Verhaal.drager.position().subtract(Verhaal.eter.position()).multiply(1, 0, 1).normalize(), q = null; for (double v = 12; v < 30 && q == null; v++) for (float h : new float[] {0, 0.5F, -0.5F, 1, -1}) { Vec3 k = Verhaal.drager.position().add(w.yRot(h).scale(v)); k = new Vec3(k.x, Blokken.grond(l, (int) Math.floor(k.x), (int) Math.floor(k.z)) + 1, k.z); if (!Hulp.dak(l, BlockPos.containing(k))) { q = k; break; } } if (q == null) q = Verhaal.drager.position(); ga(q, Verhaal.eter.position().add(0, 13, 0)); });
         wacht("", 200, () -> Verhaal.t > 120);
         doe(() -> kijk(Verhaal.eter.position().add(0, 13, 0)));
         flits("33_houdt");

@@ -198,7 +198,7 @@ final class Modellen {
                 p[NEK] = h == Eter.EET ? 0.35F : 0.1F;
                 p[KOPX] = h == Eter.EET ? -0.25F - k * 0.25F : -0.3F;
                 p[KAAK] = k * 0.8F;
-                p[ARX] = p[ALX] = -1.15F;
+                p[ARX] = p[ALX] = -0.95F;
                 p[ARZ] = -0.12F;
                 p[ALZ] = 0.12F;
                 p[ORX] = p[OLX] = -1.05F;

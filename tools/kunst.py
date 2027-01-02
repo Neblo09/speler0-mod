@@ -19,7 +19,7 @@ h = huid[np.argsort(huid.sum(1))]; im = h[np.clip((n*len(h)).astype(int), 0, len
 # rode aderen
 ad = np.abs(ruis(16)-.5)+np.abs(ruis(7)-.5)*.5; m = ad < .10
 im[m] = rood[rng.integers(0, len(rood), m.sum())]
-gloed = np.zeros((N, N, 4)); g = ad < .03; gloed[g] = [170, 8, 20, 255]
+gloed = np.zeros((N, N, 4)); g = ad < .03; gloed[g] = [105, 4, 12, 255]
 def vak(x, y, w, hh, kl, v=14):
     im[y:y+hh, x:x+w] = np.clip(np.array(kl)+rng.normal(0, v, (hh, w, 1)), 0, 255); gloed[y:y+hh, x:x+w] = 0
 vak(192, 0, 64, 24, (164, 112, 130), 12)      # nagels
@@ -72,11 +72,25 @@ o[..., 0] = 105+rng.integers(0, 45, (128, 128)); o[..., 2] = 6; o[..., 3] = (z >
 for x in range(40, 90, 7): o[100:100+rng.integers(8, 27), x:x+2, 3] = 255
 Image.fromarray(o, 'RGBA').save(uit+'/textures/block/hand.png')
 namen = [t[0] for t in T]+['hand']
+# letters als echte vlakjes in het model: werkt altijd, ook zonder doorzichtige laag
+G = 96; os.makedirs(uit+'/models/block', exist_ok=True)
+v = np.zeros((16, 16, 3), 'uint8'); k = rng.integers(0, 50, (16, 16)); v[..., 0] = 96+k; v[..., 1] = 2; v[..., 2] = 7
+Image.fromarray(v).save(uit+'/textures/block/bloed.png')
 for n_ in namen:
-    os.makedirs(uit+'/models/block', exist_ok=True)
-    vl = {'texture': '#t', 'uv': [0, 0, 16, 16]}
-    json.dump({'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'t': f'huizeneter:block/{n_}', 'particle': f'huizeneter:block/{n_}'},
-               'elements': [{'from': [-16, -16, 15.8], 'to': [32, 32, 15.8], 'shade': False, 'faces': {'north': vl}}]}, open(f'{uit}/models/block/bloed_{n_}.json', 'w'))
+    pad = f'{uit}/textures/block/{n_}.png'; m = np.array(Image.open(pad).resize((G, G), Image.BOX))[..., 3] > 105; os.remove(pad)
+    el = []; vrij = m.copy()
+    for y in range(G):
+        for x in range(G):
+            if not vrij[y, x]: continue
+            w = 1
+            while x+w < G and vrij[y, x+w] and w < 16: w += 1
+            h = 1
+            while y+h < G and vrij[y+h, x:x+w].all() and h < 16: h += 1
+            vrij[y:y+h, x:x+w] = False
+            s_ = 48/G; x1 = 32-x*s_; x0 = x1-w*s_; y1 = 32-y*s_; y0 = y1-h*s_; u, q = (x % 8), (y % 8)
+            el.append({'from': [x0, y0, 15.9], 'to': [x1, y1, 15.9], 'shade': False, 'faces': {'north': {'texture': '#t', 'uv': [u, q, min(16, u+w*s_), min(16, q+h*s_)]}}})
+    json.dump({'ambientocclusion': False, 'textures': {'t': 'huizeneter:block/bloed', 'particle': 'huizeneter:block/bloed'}, 'elements': el}, open(f'{uit}/models/block/bloed_{n_}.json', 'w'), separators=(',', ':'))
+    print(n_, len(el))
 os.makedirs(uit+'/blockstates', exist_ok=True)
 json.dump({'variants': {f'facing={f},tekst={i}': {'model': f'huizeneter:block/bloed_{n_}', 'y': r} for i, n_ in enumerate(namen) for f, r in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]}},
           open(uit+'/blockstates/bloed.json', 'w'))

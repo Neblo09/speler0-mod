@@ -60,7 +60,7 @@ public final class HuizeneterMod {
             e.put(ARM.get(), Eter.attributes().build());
             e.put(DODE.get(), Eter.attributes().build());
         });
-        if (FMLEnvironment.dist == Dist.CLIENT) ClientDingen.init(bus);
+        if (FMLEnvironment.dist == Dist.CLIENT) ClientDingen.init();
 
         TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Verhaal.tick(e.server()));
         Consumer<ServerStartedEvent> start = e -> Verhaal.start(e.getServer());

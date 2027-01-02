@@ -39,17 +39,13 @@ jobs:
             ~/.gradle/caches/minecraftforge
             .gradle/mavenizer
           key: forge-${{ github.run_id }}-${{ github.job }}
-      - run: |
-          set +e
-          CP=$(for j in $(find ~/.gradle .gradle build -name '*.jar' -size +100k 2>/dev/null); do unzip -l $j 2>/dev/null | grep -q 'client/renderer/ItemBlockRenderTypes.class' && echo -n "$j:"; done)
-          javap -private -cp "$CP" net.minecraft.client.renderer.ItemBlockRenderTypes net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent > /tmp/out/api.txt 2>&1; true
       - name: Basis bouwen op een echte Forge-server
         run: |
           test -f /tmp/out/FAILED && exit 0
           V=1.21.11-61.2.6
           mkdir -p /tmp/srv/mods && cd /tmp/srv
           curl -sSfLO --retry 6 --retry-all-errors https://maven.minecraftforge.net/net/minecraftforge/forge/$V/forge-$V-installer.jar
-          java -jar forge-$V-installer.jar --installServer > install.log 2>&1
+          for i in $(seq 1 12); do java -jar forge-$V-installer.jar --installServer > install.log 2>&1 && break; sleep 12; done
           cp /tmp/out/*.jar mods/ && echo eula=true > eula.txt
           for SEED in $(cat $GITHUB_WORKSPACE/tools/seed.txt) 20260102 -987654321 777; do
             rm -rf world
@@ -100,7 +96,7 @@ jobs:
           V=1.21.11-61.2.6
           mkdir -p /tmp/srv/mods && cd /tmp/srv
           curl -sSfLO --retry 6 --retry-all-errors https://maven.minecraftforge.net/net/minecraftforge/forge/$V/forge-$V-installer.jar
-          java -jar forge-$V-installer.jar --installServer > install.log 2>&1
+          for i in $(seq 1 12); do java -jar forge-$V-installer.jar --installServer > install.log 2>&1 && break; sleep 12; done
           cp /tmp/out/*.jar mods/ && echo eula=true > eula.txt
           printf 'online-mode=false\npause-when-empty-seconds=-1\nlevel-seed=%s\nmax-tick-time=-1\nspawn-protection=0\n' "$(cat $GITHUB_WORKSPACE/tools/seed.txt)" > server.properties
           printf -- '-Xmx5G\n-Dhuizeneter.test=bouw\n' > user_jvm_args.txt

@@ -148,8 +148,28 @@ final class Route {
         LogUtils.getLogger().info("huizeneter: stukken geladen na {} ms", System.currentTimeMillis() - t0);
         droog();
         dorp(start);
-        double sp = -Math.min(terug, 70) - 26;
+        // beginplek: een open plek vanwaar je de village ziet liggen
+        double sp = -Math.min(terug, 70) - 22;
         Vec3 s = null;
+        double beste = 1e9;
+        for (int a = -96; a <= -44; a += 6) for (int b = -66; b <= 66; b += 6) {
+            double ver = Math.hypot(a, b);
+            if (ver < 58 || ver > 92) continue;
+            int y = Blokken.grond(l, x(a, b), z(a, b)), bomen = 0;
+            if (!l.getBlockState(new BlockPos(x(a, b), y, z(a, b))).getFluidState().isEmpty() || l.getHeight(Heightmap.Types.MOTION_BLOCKING, x(a, b), z(a, b)) > y + 1) continue;
+            double dicht = 0;
+            for (double f = 0.04; f < 0.8; f += 0.04) {
+                int px = x(a * (1 - f), b * (1 - f)), pz = z(a * (1 - f), b * (1 - f)), g = Blokken.grond(l, px, pz);
+                if (l.getHeight(Heightmap.Types.MOTION_BLOCKING, px, pz) > g + 2) dicht += 3;
+                if (g > y + 1) dicht += 1.5;
+                if (!l.getBlockState(new BlockPos(px, g, pz)).getFluidState().isEmpty()) dicht += 1;
+            }
+            dicht += Math.abs(ver - 70) * 0.08;
+            if (dicht < beste) {
+                beste = dicht;
+                s = opGrond(l, a, b);
+            }
+        }
         for (int b : new int[] {0, 12, -12, 24, -24, 40, -40}) {
             if (s != null) break;
             int y = Blokken.grond(l, x(sp, b), z(sp, b));
@@ -471,16 +491,17 @@ final class Route {
             for (int i = 0; i < len - kant * 2; i++) Blokken.zet(l, x, y - 1 - i, z, i == 0 ? "calcite" : "bone_block");
         }
         // licht, net genoeg
-        for (int i = 6; i < g.size(); i += 6) {
+        for (int i = 8; i < g.size(); i += 5) {
             Stuk s = g.get(i);
-            int kant = i % 12 == 0 ? 5 : -5;
-            licht(s.a, s.y + 4, s.b + kant, s.uitgang ? 12 : 11);
-            licht(s.a, s.y + 11, s.b - kant, 10);
+            int kant = i % 2 == 0 ? 6 : -6, sterk = i < 14 ? 9 : 15;
+            licht(s.a, s.y + 3, s.b + kant, sterk);
+            licht(s.a, s.y + 3, s.b, sterk - 2);
+            licht(s.a, s.y + 10, s.b - kant, sterk);
         }
         double mid = mond + 100;
         for (int[] q : new int[][] {{0, 0}, {-12, 10}, {12, -10}, {-12, -12}, {14, 10}, {0, 17}, {0, -18}}) {
-            licht(mid + q[0], g.get(100).y + 6, q[1], 13);
-            licht(mid + q[0] * 0.8, g.get(100).y + 17, q[1] * 0.8, 12);
+            licht(mid + q[0], g.get(100).y + 5, q[1], 15);
+            licht(mid + q[0] * 0.8, g.get(100).y + 16, q[1] * 0.8, 15);
         }
         PUNT.put("mond", vec(mond, f0 + 1, 0));
         PUNT.put("zaal", vec(mid + 6, g.get(100).y + 1, -5));
@@ -488,6 +509,23 @@ final class Route {
         spullenInGrot(g);
         biome(mond + 12, mond + 150, -60, 60, Biomes.NETHER_WASTES, f0 - 20, f0 + 50, false);
     }
+
+    /** Zet de verlichting opnieuw aan nu alles geladen is; tijdens het bouwen gaat er weleens licht verloren. */
+    static void lichtAan(ServerLevel l) {
+        int n = 0;
+        for (Stuk s : grot()) for (int b = -22; b <= 22; b++) for (int y = 2; y < 20; y++) {
+            BlockPos p = new BlockPos(x(s.a, s.b + b), (int) s.y + y, z(s.a, s.b + b));
+            if (!Hulp.geladen(l, p)) continue;
+            BlockState st = l.getBlockState(p);
+            if (!st.is(Blocks.LIGHT) || !gehad.add(p)) continue;
+            l.setBlock(p, Blokken.LUCHT, Blokken.STIL);
+            l.setBlock(p, st, Blokken.STIL);
+            n++;
+        }
+        gehad.clear();
+        LogUtils.getLogger().info("huizeneter: {} lichten aan", n);
+    }
+    private static final java.util.Set<BlockPos> gehad = new java.util.HashSet<>();
 
     private static void licht(double a, double y, double b, int sterk) {
         BlockPos p = new BlockPos(x(a, b), (int) y, z(a, b));

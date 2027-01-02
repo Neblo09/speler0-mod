@@ -32,40 +32,7 @@ public final class ClientDingen {
 
     private static Identifier plaat(String n) { return Identifier.fromNamespaceAndPath(HuizeneterMod.MODID, "textures/entity/" + n + ".png"); }
 
-    private static net.minecraftforge.eventbus.api.bus.BusGroup BUSGROEP;
-
-    /** Bloed krijgt dezelfde tekenlaag als gras, zodat de muur erachter zichtbaar blijft. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void doorzichtig() {
-        var bloed = HuizeneterMod.BLOED.get();
-        var gras = net.minecraft.world.level.block.Blocks.SHORT_GRASS;
-        int n = 0;
-        for (var f : net.minecraft.client.renderer.ItemBlockRenderTypes.class.getDeclaredFields()) {
-            if (!java.util.Map.class.isAssignableFrom(f.getType())) continue;
-            try {
-                f.setAccessible(true);
-                java.util.Map m = (java.util.Map) f.get(null);
-                Object a = m.get(gras), b = m.get(gras.builtInRegistryHolder());
-                if (a == null && b == null) continue;
-                try {
-                    if (a != null) m.put(bloed, a);
-                    if (b != null) m.put(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getHolder(bloed).get(), b);
-                } catch (UnsupportedOperationException vast) {
-                    java.util.Map k = new java.util.HashMap(m);
-                    if (a != null) k.put(bloed, a);
-                    if (b != null) k.put(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getHolder(bloed).get(), b);
-                    f.set(null, k);
-                }
-                n++;
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                com.mojang.logging.LogUtils.getLogger().error("huizeneter: tekenlaag {}", f.getName(), e);
-            }
-        }
-        com.mojang.logging.LogUtils.getLogger().info("huizeneter: bloed doorzichtig via {} lijsten", n);
-    }
-
-    public static void init(net.minecraftforge.eventbus.api.bus.BusGroup groep) {
-        BUSGROEP = groep;
+    public static void init() {
         EntityRenderersEvent.RegisterLayerDefinitions.BUS.addListener(e -> {
             e.registerLayerDefinition(Modellen.ETER, Modellen::eter);
             e.registerLayerDefinition(Modellen.ARM, Modellen::arm);
@@ -77,7 +44,6 @@ public final class ClientDingen {
             e.registerEntityRenderer(HuizeneterMod.DODE.get(), DodeTekenaar::new);
             e.registerEntityRenderer(HuizeneterMod.DRAGER.get(), NoopRenderer::new);
         });
-        net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent.getBus(BUSGROEP).addListener(e -> e.enqueueWork(ClientDingen::doorzichtig));
         // de wereld trilt bij elke zware klap: hoe dichterbij en harder, hoe erger
         PlaySoundEvent.BUS.addListener((PlaySoundEvent e) -> {
             var s = e.getOriginalSound();
@@ -111,7 +77,7 @@ public final class ClientDingen {
             float r = Mth.lerp(e.getPartialTick(), roodOud, rood), z = Mth.lerp(e.getPartialTick(), zwartOud, zwart), k = Math.max(r, z);
             if (k < 0.01F) return;
             var d = e.getData();
-            float begin = z > r ? 26 : 16, eind = z > r ? 100 : 96;
+            float begin = z > r ? 36 : 18, eind = z > r ? 115 : 98;
             d.environmentalStart = Mth.lerp(k, Math.min(d.environmentalStart, 200), begin);
             d.environmentalEnd = Mth.lerp(k, Math.min(d.environmentalEnd, 400), eind);
             d.skyEnd = Mth.lerp(k, d.skyEnd, eind);
