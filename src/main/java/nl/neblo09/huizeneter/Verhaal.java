@@ -706,7 +706,7 @@ final class Verhaal {
             if (stijg > 38) {
                 Vec3 q = arm.position().add(0, 1.5, 0);
                 arm.setPos(q);
-                slachtoffer.setPos(q.add(0, -2.2, 0));
+                slachtoffer.setPos(q.add(0, -3.2, 0));
             }
             if (stijg == 42) Hulp.klank(l, plek.add(0, 10, 0), HuizeneterMod.GIL_VER.get(), 2.5F, 1.1F);
             if (stijg > 56) {

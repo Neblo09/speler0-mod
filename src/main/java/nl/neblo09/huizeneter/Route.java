@@ -491,17 +491,15 @@ final class Route {
             for (int i = 0; i < len - kant * 2; i++) Blokken.zet(l, x, y - 1 - i, z, i == 0 ? "calcite" : "bone_block");
         }
         // licht, net genoeg
-        for (int i = 8; i < g.size(); i += 5) {
-            Stuk s = g.get(i);
-            int kant = i % 2 == 0 ? 6 : -6, sterk = i < 14 ? 9 : 15;
-            licht(s.a, s.y + 3, s.b + kant, sterk);
-            licht(s.a, s.y + 3, s.b, sterk - 2);
-            licht(s.a, s.y + 10, s.b - kant, sterk);
-        }
         double mid = mond + 100;
-        for (int[] q : new int[][] {{0, 0}, {-12, 10}, {12, -10}, {-12, -12}, {14, 10}, {0, 17}, {0, -18}}) {
-            licht(mid + q[0], g.get(100).y + 5, q[1], 15);
-            licht(mid + q[0] * 0.8, g.get(100).y + 16, q[1] * 0.8, 15);
+        for (int a = mond + 9; a <= mond + 156; a += 6) for (int b = -24; b <= 54; b += 6) for (int y = 3; y <= 21; y += 6) {
+            double best = 99;
+            Stuk k = null;
+            for (Stuk q : g) if (Math.hypot(q.a - a, q.b - b) - q.breed < best) {
+                best = Math.hypot(q.a - a, q.b - b) - q.breed;
+                k = q;
+            }
+            if (best < -1) licht(a, k.y + y, b, a < mond + 20 ? 9 : Math.hypot(a - mid, b) < 25 ? 14 : y > 12 ? 10 : 12);
         }
         PUNT.put("mond", vec(mond, f0 + 1, 0));
         PUNT.put("zaal", vec(mid + 6, g.get(100).y + 1, -5));
@@ -513,7 +511,7 @@ final class Route {
     /** Zet de verlichting opnieuw aan nu alles geladen is; tijdens het bouwen gaat er weleens licht verloren. */
     static void lichtAan(ServerLevel l) {
         int n = 0;
-        for (Stuk s : grot()) for (int b = -22; b <= 22; b++) for (int y = 2; y < 20; y++) {
+        for (Stuk s : grot()) for (int b = -25; b <= 25; b++) for (int y = 2; y < 23; y++) {
             BlockPos p = new BlockPos(x(s.a, s.b + b), (int) s.y + y, z(s.a, s.b + b));
             if (!Hulp.geladen(l, p)) continue;
             BlockState st = l.getBlockState(p);
@@ -760,11 +758,11 @@ final class Route {
         veld.clear();
         veldNr = 0;
         Random r = new Random(l.getSeed() ^ 7);
-        for (int i = 0; i < 900 && veld.size() < 34; i++) {
-            double a = a0 + 80 + r.nextInt(108), b = -52 + r.nextInt(105);
+        for (int i = 0; i < 2500 && veld.size() < 46; i++) {
+            double a = a0 + 78 + r.nextInt(112), b = -56 + r.nextInt(113);
             if (Math.abs(b) < 7) continue;
             boolean vrij = true;
-            for (double[] v : veld) vrij &= Math.hypot(v[0] - a, v[1] - b) > 14;
+            for (double[] v : veld) vrij &= Math.hypot(v[0] - a, v[1] - b) > 12.5;
             if (vrij) veld.add(new double[] {a, b});
         }
         keuze = new ArrayList<>(Huis.soorten(l)); // elk huis is een ander huis

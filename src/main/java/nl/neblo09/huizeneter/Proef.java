@@ -83,6 +83,7 @@ final class Proef {
             int dicht = 0;
             for (var k : Route.grot()) for (int y = 1; y < 12; y++) if (!l.getBlockState(new BlockPos(Route.x(k.a(), k.b()), (int) k.y() + y, Route.z(k.a(), k.b()))).getCollisionShape(l, BlockPos.ZERO).isEmpty()) { dicht++; break; }
             log("licht in de grot, blok=" + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(Route.inGrot(40, 0))) + "/" + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, BlockPos.containing(pt("zaal"))));
+            log("lopen door de grot: zaal " + loop(pt("mond"), pt("zaal")) + ", uitgang " + loop(pt("zaal"), pt("uitgang")) + ", leave " + loop(pt("uitgang"), pt("leave")) + ", kist " + loop(pt("leave"), pt("kist")));
             log("grot dicht op " + dicht + " van " + Route.grot().size());
             java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> w = new java.util.HashMap<>(); // zwevende blokken werken ook op een gewone server?
             for (int i = 0; i < 9; i++) w.put(new BlockPos(i, 200, 0), Blocks.STONE.defaultBlockState());
@@ -100,6 +101,45 @@ final class Proef {
         doe(() -> { log("ALLES KLAAR fouten=" + fouten); s.halt(false); });
     }
 
+    /** Kan een gewone speler hier komen zonder te slopen? Stappen van één blok omhoog, drie omlaag. */
+    private static boolean loop(Vec3 van, Vec3 naar) {
+        BlockPos a = BlockPos.containing(van), b = BlockPos.containing(naar);
+        Set<BlockPos> g = new java.util.HashSet<>();
+        Deque<BlockPos> q = new ArrayDeque<>();
+        q.add(a);
+        while (!q.isEmpty() && g.size() < 200000) {
+            BlockPos p = q.poll();
+            if (Math.abs(p.getX() - b.getX()) + Math.abs(p.getZ() - b.getZ()) < 4 && Math.abs(p.getY() - b.getY()) < 4) return true;
+            for (Direction d : Direction.Plane.HORIZONTAL) for (int dy = 1; dy >= -3; dy--) {
+                BlockPos n = p.relative(d).above(dy);
+                if (n.distSqr(a) > 190 * 190 || !open(n) || !open(n.above()) || open(n.below()) || dy == 1 && !open(p.above(2))) continue;
+                if (g.add(n)) q.add(n);
+                break;
+            }
+        }
+        fouten++;
+        return false;
+    }
+    private static boolean open(BlockPos p) { return l.getBlockState(p).getCollisionShape(l, p).isEmpty() && !l.getBlockState(p).is(Blocks.LAVA); }
+
+    private static void huisje(int opzij) {
+        BlockPos c = BlockPos.containing(pt("kist")).relative(Route.d.getClockWise(), opzij);
+        c = c.atY(Blokken.grond(l, c.getX(), c.getZ()) + 1);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 0; y <= 4; y++) {
+            boolean wand = Math.abs(x) == 3 || Math.abs(z) == 3 || y == 4;
+            BlockPos b = c.offset(x, y, z);
+            if (!wand || x == 0 && z == 3 && y < 2) continue;
+            l.setBlock(b, Math.abs(x) == 3 && Math.abs(z) == 3 ? Blocks.OAK_LOG.defaultBlockState() : y == 2 && (x == 0 || z == 0) ? Blocks.GLASS.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState(), 3);
+            Verhaal.gebouwd.add(b);
+        }
+        vlieg(false);
+        p().setGameMode(GameType.SURVIVAL);
+        ga(Vec3.atBottomCenterOf(c), Vec3.atCenterOf(c).add(0, 1, 5));
+    }
+
+    private static double afst;
+    private static Villager bang;
+
     private static void foto() {
         wacht("speler", 20000, () -> !s.getPlayerList().getPlayers().isEmpty());
         doe(() -> vlieg(false));
@@ -116,8 +156,9 @@ final class Proef {
             doe(() -> { Vec3 v = pt("bloed" + b); if (v != null) for (Direction d : Direction.Plane.HORIZONTAL) { BlockPos q = BlockPos.containing(v).relative(d, 4); if (l.getBlockState(q).is(HuizeneterMod.BLOED.get())) ga(v.add(0, -1, 0), Vec3.atCenterOf(q)); } });
             foto("05_bloed" + b);
         }
-        doe(() -> { Villager v = l.getEntitiesOfClass(Villager.class, p().getBoundingBox().inflate(60)).get(0); ga(v.position().add(3, 2, 0), v.position()); Verhaal.deur(l, p(), v.blockPosition()); log("bange villagers " + Verhaal.bangen); });
-        pauze(25);
+        doe(() -> { Villager v = l.getEntitiesOfClass(Villager.class, p().getBoundingBox().inflate(60)).get(0); ga(v.position().add(3, 2, 0), v.position()); Verhaal.deur(l, p(), v.blockPosition()); log("bange villagers " + Verhaal.bangen); bang = v; afst = v.distanceTo(p()); });
+        pauze(70);
+        doe(() -> { log("villager vlucht van " + (int) afst + " naar " + (int) bang.distanceTo(p())); kijk(bang.position().add(0, 1, 0)); });
         foto("06_bang");
         doe(() -> { vlieg(false); Vec3 m = Route.opGrond(l, 2, 3); ga(m, m.add(langs(20, 2, 0))); if (Verhaal.fase != Verhaal.DORP) Verhaal.naar(Verhaal.DORP); Verhaal.tijd = 1200 * 5; Verhaal.t = 2000; });
         fase("voetstappen", Verhaal.STAPPEN, 40);
@@ -132,6 +173,12 @@ final class Proef {
         }
         fase("spoor", Verhaal.SPOOR, 600);
         pauze(90);
+        doe(() -> Verhaal.tijd = 1200 * 12); // te lang blijven staan: de hand brengt je verder
+        pauze(46);
+        doe(() -> p().setXRot(-60));
+        flits("08_te_lang");
+        pauze(60);
+        doe(() -> { double v = p().position().distanceTo(pt("h1")); log("hand zette je neer op " + (int) v + " van het huis"); if (v > 40) fouten++; Verhaal.tijd = 1200 * 6; });
         doe(() -> { Vec3 k = pt("krater"); ga(k.add(langs(-10, 9, 4)), k.add(langs(14, 0, 0))); });
         foto("08_spoor");
         doe(() -> ga(pt("h1").add(langs(-21, 5, -8)), pt("h1").add(0, 3, 0)));
@@ -211,21 +258,7 @@ final class Proef {
         doe(() -> ga(pt("kist").add(langs(-4, 0, 0)), pt("kist")));
         fase("bouwen", Verhaal.BOUWEN, 40);
         foto("30_kist");
-        // een gewoon huisje bouwen, vloer in de grond, zoals een speler
-        doe(() -> {
-            BlockPos c = BlockPos.containing(pt("kist")).relative(Route.d.getClockWise(), 8);
-            c = c.atY(Blokken.grond(l, c.getX(), c.getZ()) + 1);
-            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 0; y <= 4; y++) {
-                boolean wand = Math.abs(x) == 3 || Math.abs(z) == 3 || y == 4;
-                if (!wand || x == 0 && z == 3 && y < 2) continue;
-                BlockPos b = c.offset(x, y, z);
-                l.setBlock(b, Math.abs(x) == 3 && Math.abs(z) == 3 ? Blocks.OAK_LOG.defaultBlockState() : y == 2 && (x == 0 || z == 0) ? Blocks.GLASS.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState(), 3);
-                Verhaal.gebouwd.add(b);
-            }
-            vlieg(false);
-            p().setGameMode(GameType.SURVIVAL);
-            ga(Vec3.atBottomCenterOf(c), Vec3.atCenterOf(c).add(0, 1, 5));
-        });
+        doe(() -> huisje(8));
         pauze(20);
         foto("31_eigen_huis");
         doe(() -> Verhaal.gezegd(p(), "ik heb een huis voor je!"));
@@ -253,6 +286,24 @@ final class Proef {
         wacht("dood", 300, () -> !p().isAlive());
         foto("37_dood");
         fase("klaar", Verhaal.KLAAR, 400);
+        // tweede einde: in het huis blijven zitten, en niets zeggen tot de tijd om is
+        doe(() -> p().connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN)));
+        wacht("terug", 100, () -> p().isAlive());
+        pauze(20);
+        doe(() -> { Verhaal.gebouwd.clear(); Verhaal.naar(Verhaal.BOUWEN); Verhaal.tijd = 1200 * 35; huisje(-8); });
+        pauze(40);
+        doe(() -> Verhaal.tijd = 1200 * 36 + 5);
+        fase("komt vanzelf", Verhaal.KOMT, 20);
+        wacht("rent", 300, () -> Verhaal.t > 212);
+        doe(() -> kijk(Verhaal.eter.position().add(0, 12, 0)));
+        flits("38_rent");
+        fase("opgetild 2", Verhaal.TILT, 700);
+        pauze(70);
+        flits("39_binnen_blijven");
+        wacht("gegeten", 300, () -> !p().isAlive());
+        foto("40_gegeten");
+        fase("klaar 2", Verhaal.KLAAR, 900);
+        doe(() -> log("einde op minuut " + Verhaal.minuut()));
         doe(() -> log("ALLES KLAAR fouten=" + fouten));
     }
 }
