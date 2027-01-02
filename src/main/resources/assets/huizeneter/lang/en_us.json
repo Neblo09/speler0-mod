@@ -1,0 +1,20 @@
+{
+ "block.huizeneter.bloed": "Bloed",
+ "entity.huizeneter.eter": "De Huizeneter",
+ "entity.huizeneter.arm": "De Huizeneter",
+ "entity.huizeneter.dode": "Villager",
+ "entity.huizeneter.drager": "Huis",
+ "death.attack.huizeneter.gegeten": "%1$s zat nog in het huis",
+ "death.attack.huizeneter.vertrapt": "%1$s is vertrapt door De Huizeneter",
+ "sub.huizeneter.stap": "Reusachtige voetstap",
+ "sub.huizeneter.losrukken": "Huis wordt losgerukt",
+ "sub.huizeneter.inslag": "Huis slaat in",
+ "sub.huizeneter.kauwen": "Iets kauwt op hout",
+ "sub.huizeneter.brul": "De Huizeneter brult",
+ "sub.huizeneter.adem": "Diepe ademhaling",
+ "sub.huizeneter.nek": "Nek kraakt",
+ "sub.huizeneter.suis": "Iets komt uit de lucht",
+ "sub.huizeneter.dreun": "De grond dreunt",
+ "sub.huizeneter.gil_ver": "Gegil in de verte",
+ "sub.huizeneter.hart": "Hartslag"
+}
