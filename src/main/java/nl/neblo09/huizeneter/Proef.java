@@ -290,6 +290,14 @@ final class Proef {
         doe(() -> p().connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN)));
         wacht("terug", 100, () -> p().isAlive());
         pauze(20);
+        // doodgaan midden in het verhaal: je komt terug bij je laatste plek
+        doe(() -> { Verhaal.naar(Verhaal.VELD); });
+        pauze(10);
+        doe(() -> p().hurtServer(l, l.damageSources().genericKill(), 1000));
+        pauze(30);
+        doe(() -> p().connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN)));
+        pauze(60);
+        doe(() -> { double a = Route.a(p().position()) - Route.a0; log("na doodgaan terug op " + (int) a + " (66 verwacht), leeft=" + p().isAlive()); if (Math.abs(a - 66) > 6 || !p().isAlive()) fouten++; });
         doe(() -> { Verhaal.gebouwd.clear(); Verhaal.naar(Verhaal.BOUWEN); Verhaal.tijd = 1200 * 35; huisje(-8); });
         pauze(40);
         doe(() -> Verhaal.tijd = 1200 * 36 + 5);

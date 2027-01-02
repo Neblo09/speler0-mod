@@ -44,6 +44,7 @@ final class Blokken {
 
     /** Bovenste echte grondblok, bomen en gras tellen niet mee. Water wel. */
     static int grond(ServerLevel l, int x, int z) {
+        if (l.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) l.getChunk(x >> 4, z >> 4); // anders is de hoogte de bodem van de wereld
         int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         BlockPos.MutableBlockPos b = new BlockPos.MutableBlockPos(x, y, z);
         while (y > l.getMinY()) {

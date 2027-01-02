@@ -760,7 +760,7 @@ final class Route {
         Random r = new Random(l.getSeed() ^ 7);
         for (int i = 0; i < 2500 && veld.size() < 46; i++) {
             double a = a0 + 78 + r.nextInt(112), b = -56 + r.nextInt(113);
-            if (Math.abs(b) < 7) continue;
+            if (Math.abs(b) < 9) continue;
             boolean vrij = true;
             for (double[] v : veld) vrij &= Math.hypot(v[0] - a, v[1] - b) > 12.5;
             if (vrij) veld.add(new double[] {a, b});
