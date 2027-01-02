@@ -89,6 +89,13 @@ final class Verhaal {
         return wie == null ? lijst.get(0) : s.getPlayerList().getPlayer(wie);
     }
 
+    /** Geen gewone monsters op de route: alleen hij. */
+    static boolean magNiet(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+        if (fase == UIT || fase == KLAAR || e.getLevel() != wereld || !(e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)) return false;
+        double a = Route.a(e.getEntity().position()), b = Route.b(e.getEntity().position());
+        return a > -140 && a < Route.mond + 340 && Math.abs(b) < 140;
+    }
+
     // ---------------- begin ----------------
     static void start(MinecraftServer s) {
         leeg();
@@ -195,6 +202,7 @@ final class Verhaal {
         if (tijd % 20 == 0) {
             licht(l);
             for (Monster m : l.getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(90, 120, 90))) if (!m.isPersistenceRequired()) m.discard();
+            if (fase >= ACHTERNA) for (var m : l.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, p.getBoundingBox().inflate(80))) if (Route.a(m.position()) > Route.mond + 140) m.discard(); // de dieren zijn al gevlucht
         }
         if (paniek > 0) bang(l);
         if (hulp > 0) {
@@ -646,7 +654,7 @@ final class Verhaal {
         Vec3 v = eter.voor(8.5).add(0, 6.5, 0);
         BlockPos b = BlockPos.containing(v);
         for (var e : h.b.entrySet()) w.put(e.getKey().offset(b.getX() - h.w / 2, b.getY(), b.getZ() - h.d / 2), e.getValue());
-        drager = Drager.maak(l, v, w, 7);
+        drager = Drager.maak(l, v, w, 10);
         straks(4, () -> { if (drager != null) drager.hel(new Quaternionf().rotateX(0.35F).rotateZ(0.2F), 5); });
     }
 
@@ -714,7 +722,7 @@ final class Verhaal {
             Map<BlockPos, BlockState> w = new HashMap<>();
             BlockPos b = BlockPos.containing(q);
             for (var e : h.b.entrySet()) w.put(e.getKey().offset(b.getX() - h.w / 2, b.getY(), b.getZ() - h.d / 2), e.getValue());
-            Drager val = Drager.maak(l, q.add(0, 13, 0), schuif(w, 13), 6);
+            Drager val = Drager.maak(l, q.add(0, 13, 0), schuif(w, 13), 10);
             Hulp.klank(l, q.add(0, 14, 0), HuizeneterMod.LOSRUKKEN.get(), 3F, 1F);
             for (int i = 1; i <= 16; i++) {
                 final int n = i;
@@ -1009,7 +1017,7 @@ final class Verhaal {
     private static void spawnVer(ServerLevel l, Vec3 bij) {
         for (int ver = 95; ver >= 35; ver -= 10) for (int hk : new int[] {0, 30, -30, 60, -60}) {
             Vec3 q = bij.add(Vec3.directionFromRotation(0, Route.d.toYRot() + hk).scale(ver));
-            if (!Hulp.geladen(l, BlockPos.containing(q))) continue;
+            if (!Hulp.geladen(l, BlockPos.containing(q)) || Math.abs(Blokken.grond(l, (int) Math.floor(q.x), (int) Math.floor(q.z)) - bij.y) > 14 && ver > 40) continue;
             eter = Eter.maak(l, new Vec3(q.x, Blokken.grond(l, (int) Math.floor(q.x), (int) Math.floor(q.z)) + 1, q.z), Hulp.hoek(q, bij), Eter.RENT);
             return;
         }

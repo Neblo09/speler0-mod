@@ -143,7 +143,7 @@ final class Proef {
         doe(() -> { vlieg(true); ga(Route.opGrond(l, Route.a0 + 70, 0).add(0, 38, 0), Route.opGrond(l, Route.a0 + 135, 0)); });
         pauze(60);
         foto("13_veld_boven");
-        doe(() -> ga(pt("mond").add(langs(-44, 6, 4)), pt("mond").add(0, 12, 0)));
+        doe(() -> ga(Route.opGrond(l, Route.mond - 40, 3).add(0, 4, 0), pt("mond").add(langs(12, 9, 0))));
         pauze(80);
         foto("14_grotmond");
         doe(() -> ga(pt("mond").add(langs(40, 75, -90)), pt("mond").add(langs(70, 20, 0))));
@@ -164,10 +164,11 @@ final class Proef {
         doe(() -> ga(Route.inGrot(62, 0), Route.inGrot(84, 0).add(0, 5, 0)));
         pauze(40);
         foto("19_dieper");
-        doe(() -> ga(Route.inGrot(80, 3), pt("zaal").add(0, 9, 0)));
+        doe(() -> ga(Route.inGrot(81, 2), pt("zaal").add(0, 9, 0)));
         fase("eetzaal", Verhaal.EETZAAL, 60);
         pauze(25);
-        flits("20_eet");
+        foto("20_eet");
+        doe(() -> ga(Route.inGrot(86, 1), pt("zaal").add(0, 10, 0)));
         fase("gezien", Verhaal.GEZIEN, 200);
         pauze(12);
         foto("21_kijkt");
@@ -223,8 +224,9 @@ final class Proef {
         fase("komt", Verhaal.KOMT, 20);
         fase("opgetild", Verhaal.TILT, 700);
         pauze(45);
-        doe(() -> { log("op het huis=" + Verhaal.opHuis(p()) + " y=" + p().getY() + " drager=" + Verhaal.drager.getY()); if (!Verhaal.opHuis(p())) fouten++; kijk(Verhaal.eter.position().add(0, 17, 0)); });
+        doe(() -> { log("eter y=" + Verhaal.eter.getY() + " op het huis=" + Verhaal.opHuis(p()) + " y=" + p().getY() + " drager=" + Verhaal.drager.getY()); if (!Verhaal.opHuis(p())) fouten++; kijk(Verhaal.eter.position().add(0, 17, 0)); });
         flits("32_opgetild");
+        pauze(14);
         // eraf springen
         doe(() -> { Vec3 w = Verhaal.drager.position().subtract(Verhaal.eter.position()).multiply(1, 0, 1).normalize(); Vec3 q = Verhaal.drager.position().add(w.scale(17)); ga(new Vec3(q.x, Blokken.grond(l, (int) q.x, (int) q.z) + 1, q.z), Verhaal.eter.position().add(0, 13, 0)); });
         wacht("", 200, () -> Verhaal.t > 120);

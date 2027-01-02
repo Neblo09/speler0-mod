@@ -60,7 +60,7 @@ public final class HuizeneterMod {
             e.put(ARM.get(), Eter.attributes().build());
             e.put(DODE.get(), Eter.attributes().build());
         });
-        if (FMLEnvironment.dist == Dist.CLIENT) ClientDingen.init();
+        if (FMLEnvironment.dist == Dist.CLIENT) ClientDingen.init(bus);
 
         TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Verhaal.tick(e.server()));
         Consumer<ServerStartedEvent> start = e -> Verhaal.start(e.getServer());
@@ -75,6 +75,8 @@ public final class HuizeneterMod {
         PlayerInteractEvent.RightClickBlock.BUS.addListener(klik);
         Consumer<BlockEvent.EntityPlaceEvent> bouw = Verhaal::geplaatst;
         BlockEvent.EntityPlaceEvent.BUS.addListener(bouw);
+        Predicate<net.minecraftforge.event.entity.EntityJoinLevelEvent> erin = Verhaal::magNiet; // true = houd tegen
+        net.minecraftforge.event.entity.EntityJoinLevelEvent.BUS.addListener(erin);
         if (Proef.AAN) Proef.init();
     }
 }

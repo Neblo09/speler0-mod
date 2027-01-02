@@ -105,7 +105,7 @@ final class Route {
         BlockPos begin = l.getRespawnData().pos();
         Plek best = null;
         List<BlockPos> gehad = new ArrayList<>();
-        int[][] om = {{0, 0}, {1100, 0}, {-1100, 0}, {0, 1100}, {0, -1100}, {1800, 1800}, {-1800, -1800}};
+        int[][] om = {{0, 0}, {1100, 0}, {-1100, 0}, {0, 1100}, {0, -1100}, {1800, 1800}, {-1800, -1800}, {1800, -1800}, {-1800, 1800}, {2600, 0}, {-2600, 0}, {0, 2600}, {0, -2600}};
         for (int[] q : om) {
             var v = gen.findNearestMapStructure(l, HolderSet.direct(reg.getOrThrow(BuiltinStructures.VILLAGE_PLAINS)), begin.offset(q[0], 0, q[1]), 24, false);
             if (v == null || gehad.contains(v.getFirst())) continue;
@@ -115,7 +115,7 @@ final class Route {
                 if (best == null || s < best.score) best = new Plek(v.getFirst(), k, s);
             }
             LogUtils.getLogger().info("huizeneter: village {} beste score {} na {} ms", v.getFirst().toShortString(), best.score, System.currentTimeMillis() - t0);
-            if (best.score < 14) break;
+            if (best.score < 15) break;
         }
         if (best == null) {
             BlockPos v = l.findNearestMapStructure(StructureTags.VILLAGE, begin, 100, false);
@@ -153,7 +153,7 @@ final class Route {
         for (int b : new int[] {0, 12, -12, 24, -24, 40, -40}) {
             if (s != null) break;
             int y = Blokken.grond(l, x(sp, b), z(sp, b));
-            if (l.getBlockState(new BlockPos(x(sp, b), y, z(sp, b))).getFluidState().isEmpty()) s = opGrond(l, sp, b);
+            if (l.getBlockState(new BlockPos(x(sp, b), y, z(sp, b))).getFluidState().isEmpty() && l.getHeight(Heightmap.Types.MOTION_BLOCKING, x(sp, b), z(sp, b)) <= y + 1) s = opGrond(l, sp, b);
         }
         PUNT.put("spawn", s == null ? opGrond(l, 0, 0) : s);
         PUNT.put("h1", opGrond(l, a0 + 48, 0));
@@ -183,6 +183,11 @@ final class Route {
                     vorig = h;
                 }
             }
+        }
+        for (int i = -56; i <= 56; i += 14) for (int j = -56; j <= 56; j += 28) { // de village zelf ook graag vlak
+            int h = gen.getBaseHeight(v.getX() + i, v.getZ() + j, Heightmap.Types.OCEAN_FLOOR_WG, l, rs), h2 = gen.getBaseHeight(v.getX() + i + 7, v.getZ() + j, Heightmap.Types.OCEAN_FLOOR_WG, l, rs);
+            ruw += Math.abs(h - h2) * 0.5;
+            if (h < l.getSeaLevel()) ruw += 1.5;
         }
         return 90.0 * nat / n + (max - min) * 0.25 + ruw * 0.12;
     }
@@ -314,6 +319,7 @@ final class Route {
             Blokken.bord(l, dr.offset(1, 0, 2).atY(Blokken.grond(l, dr.getX() + 1, dr.getZ() + 2) + 1), 12, t[nr % t.length]);
             // sleepspoor dat nergens heen gaat
             double hoek = Math.atan2(mz - o.getZ(), mx - o.getX()) + (r.nextDouble() - 0.5) * 0.9, ver = 26 + r.nextInt(14);
+            for (int i = 0; i < 24 && (Math.abs(Blokken.grond(l, (int) (mx + Math.cos(hoek) * ver), (int) (mz + Math.sin(hoek) * ver)) - g) > 4 || Math.abs(Blokken.grond(l, (int) (mx + Math.cos(hoek) * ver / 2), (int) (mz + Math.sin(hoek) * ver / 2)) - g) > 4); i++) hoek += 0.7; // niet een ravijn in
             double ex = mx + Math.cos(hoek) * ver, ez = mz + Math.sin(hoek) * ver;
             spoor(l, mx + Math.cos(hoek) * 5, mz + Math.sin(hoek) * 5, ex, ez, 0.75, r);
             if (nr == 0) voet(l, ex, ez, hoek, false, r);
@@ -465,12 +471,17 @@ final class Route {
             for (int i = 0; i < len - kant * 2; i++) Blokken.zet(l, x, y - 1 - i, z, i == 0 ? "calcite" : "bone_block");
         }
         // licht, net genoeg
-        for (int i = 6; i < g.size(); i += 8) {
+        for (int i = 6; i < g.size(); i += 6) {
             Stuk s = g.get(i);
-            licht(s.a, s.y + 5, s.b, s.uitgang ? 9 : 7);
+            int kant = i % 12 == 0 ? 5 : -5;
+            licht(s.a, s.y + 4, s.b + kant, s.uitgang ? 12 : 11);
+            licht(s.a, s.y + 11, s.b - kant, 10);
         }
         double mid = mond + 100;
-        for (int[] q : new int[][] {{0, 0}, {-12, 10}, {12, -10}, {-12, -12}, {14, 10}, {0, 17}, {0, -18}}) licht(mid + q[0], g.get(100).y + 6, q[1], 10);
+        for (int[] q : new int[][] {{0, 0}, {-12, 10}, {12, -10}, {-12, -12}, {14, 10}, {0, 17}, {0, -18}}) {
+            licht(mid + q[0], g.get(100).y + 6, q[1], 13);
+            licht(mid + q[0] * 0.8, g.get(100).y + 17, q[1] * 0.8, 12);
+        }
         PUNT.put("mond", vec(mond, f0 + 1, 0));
         PUNT.put("zaal", vec(mid + 6, g.get(100).y + 1, -5));
         PUNT.put("uitgang", vec(mond + 158, f1 + 1, 30));
@@ -584,6 +595,7 @@ final class Route {
         PUNT.put("kist", Vec3.atBottomCenterOf(k));
         Dode.leg(l, Vec3.atBottomCenterOf(k.relative(d, 2)), 40);
         // leave nu het nog kan
+        vlak(z0 - 2, z0 + 24, 8, f1);
         BlockPos b = BlockPos.containing(opGrond(l, z0 + 16, padB(16) - 1));
         muurstuk(l, b, d.getOpposite(), Bloed.LEAVE, "blackstone", "blackstone", "polished_blackstone_bricks");
         PUNT.put("leave", Vec3.atBottomCenterOf(b.relative(d.getOpposite(), 6)));
@@ -592,6 +604,17 @@ final class Route {
         bk = bk.atY(Blokken.grond(l, bk.getX(), bk.getZ()) + 1);
         Blokken.kist(l, bk, d.getOpposite().getName(), Blokken.boek("leave", "iemand", "Als je dit leest: leave nu het nog kan.", "Hij komt hier vandaan. De nether is hier gewoon naar BINNEN gelekt toen hij geboren werd.", "Overal waar hij slaapt, wordt het hier.\n\nloop niet verder"), Blokken.spul("bread 5"));
         biome(z0 - 4, z0 + 150, -60, 88, Biomes.CRIMSON_FOREST, f1 - 24, f1 + 70, true);
+    }
+
+    /** Stuk langs het pad gelijkmaken, met een helling opzij. */
+    private static void vlak(int a1, int a2, int breed, int y) {
+        for (int a = a1; a <= a2 + 10; a++) for (int b = -breed - 10; b <= breed + 10; b++) {
+            double m = padB(a - mond - 156);
+            int x = x(a, m + b), z = z(a, m + b), nu = Blokken.grond(l, x, z), ring = Math.max(Math.max(0, Math.abs(b) - breed), a - a2), wil = Math.clamp(nu, y - ring, y + ring);
+            if (nu == wil) continue;
+            kaal(l, x, z, Math.min(nu, wil));
+            for (int q = Math.min(nu, wil) - 1; q <= wil; q++) Blokken.zet(l, x, q, z, q == wil ? kies("netherrack", "netherrack", "crimson_nylium", "soul_soil") : "netherrack");
+        }
     }
 
     private static void portaal(double a, double b) {

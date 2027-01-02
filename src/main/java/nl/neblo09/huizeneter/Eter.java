@@ -103,7 +103,10 @@ public class Eter extends Mob {
             discard();
             return;
         }
-        if (route.isEmpty()) return;
+        if (route.isEmpty()) {
+            if (opGrond && snelheid > 0) zak(l, position());
+            return;
+        }
         double rest = snelheid;
         Vec3 p = position();
         while (rest > 0 && !route.isEmpty()) {
@@ -119,16 +122,19 @@ public class Eter extends Mob {
             draai(getYRot() + Mth.clamp(Mth.wrapDegrees(doel - getYRot()), -14F, 14F));
             rest = 0;
         }
-        if (opGrond && l.getChunkSource().getChunkNow(Mth.floor(p.x) >> 4, Mth.floor(p.z) >> 4) != null) {
-            double g = Blokken.grond(l, Mth.floor(p.x), Mth.floor(p.z)) + 1;
-            p = new Vec3(p.x, getY() + Mth.clamp(g - getY(), -1.2, 1.2), p.z);
-        }
-        setPos(p);
+        if (opGrond) zak(l, p);
+        else setPos(p);
         tred += snelheid;
         if (tred > (houding() == RENT ? 11 : 7)) {
             tred = 0;
             stamp(l, houding() == RENT ? 5F : 4F);
         }
+    }
+
+    private void zak(ServerLevel l, Vec3 p) {
+        double y = getY();
+        if (l.getChunkSource().getChunkNow(Mth.floor(p.x) >> 4, Mth.floor(p.z) >> 4) != null) y += Mth.clamp(Blokken.grond(l, Mth.floor(p.x), Mth.floor(p.z)) + 1 - y, -2.2, 2.2);
+        setPos(p.x, y, p.z);
     }
 
     void stamp(ServerLevel l, float hard) {
