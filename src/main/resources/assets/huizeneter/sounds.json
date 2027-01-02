@@ -1,0 +1,101 @@
+{
+ "stap": {
+  "sounds": [
+   {
+    "name": "huizeneter:stap",
+    "attenuation_distance": 160
+   }
+  ],
+  "subtitle": "sub.huizeneter.stap"
+ },
+ "losrukken": {
+  "sounds": [
+   {
+    "name": "huizeneter:losrukken",
+    "attenuation_distance": 160
+   }
+  ],
+  "subtitle": "sub.huizeneter.losrukken"
+ },
+ "inslag": {
+  "sounds": [
+   {
+    "name": "huizeneter:inslag",
+    "attenuation_distance": 160
+   }
+  ],
+  "subtitle": "sub.huizeneter.inslag"
+ },
+ "kauwen": {
+  "sounds": [
+   {
+    "name": "huizeneter:kauwen",
+    "attenuation_distance": 32
+   }
+  ],
+  "subtitle": "sub.huizeneter.kauwen"
+ },
+ "brul": {
+  "sounds": [
+   {
+    "name": "huizeneter:brul",
+    "attenuation_distance": 160
+   }
+  ],
+  "subtitle": "sub.huizeneter.brul"
+ },
+ "adem": {
+  "sounds": [
+   {
+    "name": "huizeneter:adem",
+    "attenuation_distance": 32
+   }
+  ],
+  "subtitle": "sub.huizeneter.adem"
+ },
+ "nek": {
+  "sounds": [
+   {
+    "name": "huizeneter:nek",
+    "attenuation_distance": 32
+   }
+  ],
+  "subtitle": "sub.huizeneter.nek"
+ },
+ "suis": {
+  "sounds": [
+   {
+    "name": "huizeneter:suis",
+    "attenuation_distance": 160
+   }
+  ],
+  "subtitle": "sub.huizeneter.suis"
+ },
+ "dreun": {
+  "sounds": [
+   {
+    "name": "huizeneter:dreun",
+    "attenuation_distance": 32
+   }
+  ],
+  "subtitle": "sub.huizeneter.dreun"
+ },
+ "gil_ver": {
+  "sounds": [
+   {
+    "name": "huizeneter:gil_ver",
+    "attenuation_distance": 32
+   }
+  ],
+  "subtitle": "sub.huizeneter.gil_ver"
+ },
+ "hart": {
+  "sounds": [
+   {
+    "name": "huizeneter:hart",
+    "attenuation_distance": 32
+   }
+  ],
+  "subtitle": "sub.huizeneter.hart"
+ }
+}
