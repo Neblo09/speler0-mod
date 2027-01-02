@@ -83,6 +83,12 @@ final class Proef {
             int dicht = 0;
             for (var k : Route.grot()) for (int y = 1; y < 12; y++) if (!l.getBlockState(new BlockPos(Route.x(k.a(), k.b()), (int) k.y() + y, Route.z(k.a(), k.b()))).getCollisionShape(l, BlockPos.ZERO).isEmpty()) { dicht++; break; }
             log("grot dicht op " + dicht + " van " + Route.grot().size());
+            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> w = new java.util.HashMap<>(); // zwevende blokken werken ook op een gewone server?
+            for (int i = 0; i < 9; i++) w.put(new BlockPos(i, 200, 0), Blocks.STONE.defaultBlockState());
+            Drager g = Drager.maak(l, new Vec3(4, 200, 0), w, 15);
+            g.hel(new org.joml.Quaternionf().rotateX(0.2F), 5);
+            log("drager met " + g.delen.size() + " delen");
+            g.weg();
             if (System.getProperty("huizeneter.veld") != null) {
                 Route.eersteHuis(l, null);
                 Route.veldBegin(l);

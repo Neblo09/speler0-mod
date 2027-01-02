@@ -105,7 +105,7 @@ final class Route {
         BlockPos begin = l.getRespawnData().pos();
         Plek best = null;
         List<BlockPos> gehad = new ArrayList<>();
-        int[][] om = {{0, 0}, {1100, 0}, {-1100, 0}, {0, 1100}, {0, -1100}, {1800, 1800}, {-1800, -1800}, {1800, -1800}, {-1800, 1800}, {2600, 0}, {-2600, 0}, {0, 2600}, {0, -2600}};
+        int[][] om = {{0, 0}, {1100, 0}, {-1100, 0}, {0, 1100}, {0, -1100}, {1800, 1800}, {-1800, -1800}, {1800, -1800}};
         for (int[] q : om) {
             var v = gen.findNearestMapStructure(l, HolderSet.direct(reg.getOrThrow(BuiltinStructures.VILLAGE_PLAINS)), begin.offset(q[0], 0, q[1]), 24, false);
             if (v == null || gehad.contains(v.getFirst())) continue;
@@ -115,7 +115,7 @@ final class Route {
                 if (best == null || s < best.score) best = new Plek(v.getFirst(), k, s);
             }
             LogUtils.getLogger().info("huizeneter: village {} beste score {} na {} ms", v.getFirst().toShortString(), best.score, System.currentTimeMillis() - t0);
-            if (best.score < 15) break;
+            if (best.score < 22) break;
         }
         if (best == null) {
             BlockPos v = l.findNearestMapStructure(StructureTags.VILLAGE, begin, 100, false);
