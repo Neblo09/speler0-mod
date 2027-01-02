@@ -153,8 +153,8 @@ final class Route {
         Vec3 s = null;
         double beste = 1e9;
         for (int a = -96; a <= -44; a += 6) for (int b = -66; b <= 66; b += 6) {
-            double ver = Math.hypot(a, b);
-            if (ver < 58 || ver > 92) continue;
+            double afst = Math.hypot(a, b);
+            if (afst < 58 || afst > 92) continue;
             int y = Blokken.grond(l, x(a, b), z(a, b)), bomen = 0;
             if (!l.getBlockState(new BlockPos(x(a, b), y, z(a, b))).getFluidState().isEmpty() || l.getHeight(Heightmap.Types.MOTION_BLOCKING, x(a, b), z(a, b)) > y + 1) continue;
             double dicht = 0;
@@ -164,7 +164,7 @@ final class Route {
                 if (g > y + 1) dicht += 1.5;
                 if (!l.getBlockState(new BlockPos(px, g, pz)).getFluidState().isEmpty()) dicht += 1;
             }
-            dicht += Math.abs(ver - 70) * 0.08;
+            dicht += Math.abs(afst - 70) * 0.08;
             if (dicht < beste) {
                 beste = dicht;
                 s = opGrond(l, a, b);
