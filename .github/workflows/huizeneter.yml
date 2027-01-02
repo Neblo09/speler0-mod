@@ -10,7 +10,7 @@ permissions:
 jobs:
   server:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -61,7 +61,7 @@ jobs:
       - run: test ! -f /tmp/out/FAILED
   foto:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -110,8 +110,8 @@ jobs:
           printf 'onboardAccessibility:false\ntutorialStep:none\nrenderDistance:9\nsimulationDistance:6\nmaxFps:30\ngamma:0.6\npauseOnLostFocus:false\njoinedFirstServer:true\nnarrator:0\ngraphicsMode:0\noverrideWidth:1280\noverrideHeight:720\n' > run/options.txt
           Xvfb :9 -screen 0 1280x720x24 +extension GLX > /dev/null 2>&1 & sleep 2
           export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null
-          (for i in 1 2 3 4 5 6; do timeout 1080 ./gradlew runClient -Pfoto=1 --no-configuration-cache > /tmp/out/foto.log 2>&1; grep -q 'Could not \(find\|resolve\|download\|GET\)' /tmp/out/foto.log || break; sleep 15; done; touch /tmp/klaar) &
-          n=0; k=0; EINDE=$(( $(date +%s) + 1000 ))
+          (for i in $(seq 1 25); do timeout 1080 ./gradlew runClient -Pfoto=1 --no-configuration-cache > /tmp/out/foto.log 2>&1; grep -q 'Could not \(find\|resolve\|download\|GET\)' /tmp/out/foto.log || break; sleep 15; done; touch /tmp/klaar) &
+          n=0; k=0; EINDE=$(( $(date +%s) + 1700 ))
           while [ ! -f /tmp/klaar ] && [ $(date +%s) -lt $EINDE ] && ! grep -q 'ALLES KLAAR' /tmp/out/foto.log; do
             m=$(grep -c 'FOTO ' /tmp/out/foto.log || true)
             while [ "$n" -lt "$m" ]; do
