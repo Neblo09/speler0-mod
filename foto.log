@@ -1,0 +1,42 @@
+Configuration on demand is an incubating feature.
+
+> Configure project :
+Minecraft Maven is up-to-date, took 0:00.859
+
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :slimeLauncherMetadataForForge
+> Task :runClient
+> Task :runClient FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798898648876.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':runClient' (registered by plugin class 'net.minecraftforge.gradle.internal.ForgeGradlePlugin').
+> Could not resolve all files for configuration ':runtimeClasspath'.
+   > Could not find lwjgl-stb-3.3.3-natives-linux.jar (org.lwjgl:lwjgl-stb:3.3.3).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-linux.jar
+   > Could not find lwjgl-tinyfd-3.3.3-natives-linux.jar (org.lwjgl:lwjgl-tinyfd:3.3.3).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-linux.jar
+   > Could not find lwjgl-3.3.3-natives-linux.jar (org.lwjgl:lwjgl:3.3.3).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux.jar
+   > Could not find slf4j-simple-1.7.30.jar (org.slf4j:slf4j-simple:1.7.30).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/org/slf4j/slf4j-simple/1.7.30/slf4j-simple-1.7.30.jar
+   > Could not find jimfs-1.3.0.jar (com.google.jimfs:jimfs:1.3.0).
+     Searched in the following locations:
+         https://maven.minecraftforge.net/com/google/jimfs/jimfs/1.3.0/jimfs-1.3.0.jar
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2m 24s
+4 actionable tasks: 2 executed, 2 up-to-date
